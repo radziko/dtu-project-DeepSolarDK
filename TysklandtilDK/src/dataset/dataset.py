@@ -15,7 +15,7 @@ class NrwDataset(Dataset):
 
         for elem in os.listdir(data_root):
 
-            if elem[-13:] == 'COMPLETE.jpeg':
+            if elem[-13:] == 'COMPLETE.png':
 
                 self.samples.append((elem))
 

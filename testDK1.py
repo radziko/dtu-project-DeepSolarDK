@@ -186,7 +186,7 @@ print(len(images))
 
 
 ##  Download picture from Danish WMS.
- current_save_path = os.path.join("testpicture" + ".png")
+current_save_path = os.path.join("testpicture" + ".png")
 #
 
 #url = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar_wmts/1.0.0/WMTS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=KortforsyningTilingDK&TILEMATRIX=3&TILEROW=6&TILECOL=8&Layer=orto_foraar_wmts" url2 = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX=526669.5629929862916,6141966.641448142938,563371.9738442131784,6165335.754607322626&CRS=EPSG:25832&WIDTH=768&HEIGHT=489&STYLES=&FORMAT=image/jpeg&DPI=96&MAP_RESOLUTION=96&FORMAT_OPTIONS=dpi:96&Layers=orto_foraar"

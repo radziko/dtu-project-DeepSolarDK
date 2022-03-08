@@ -1,9 +1,9 @@
 # Configuration
 
 # Which part of the pipeline do you want to execute?
-run_tile_creator: 0
+run_tile_creator: 1
 
-run_tile_downloader: 0
+run_tile_downloader: 1
 
 run_tile_processor: 1
 
@@ -23,10 +23,10 @@ batch_size: 10
 tile_dir: data/tiles
 
 # Path where pickle with tile coordinates is saved
-tile_coords_path: data/coords/Tile_coords_Bottrop_middelfart.pickle
+tile_coords_path: data/coords/Tile_coords_Bottrop_ringsted.pickle
 
 # Path to csv where PV locations are stored
-pv_db_path: data/pv_database/PVs_NRW.csv
+pv_db_path: data/pv_database/PVs_NRW.csv      # DET HER SER FORKERT UD!!!!!!!!!!!!!CARLCARLCARL
 
 # Path to csv which lists all completely processed tiles
 processed_path: logs/processing/Processed.csv

@@ -210,7 +210,8 @@ class TileProcessor(object):
 
                 if PV_coords != []:
 
-                    with open(Path(self.pv_db_path), "a") as csvFile:
+                    with open(Path(self.pv_db_path), "a") as csvFile:           #HERHERHHERHERHERHER CARL
+                                                                            # CHECK DEN DER .pv_db_path -wrong!
 
                         writer = csv.writer(csvFile, lineterminator="\n")
 

@@ -33,7 +33,7 @@ class TileDownloader(object):
 
         self.WMS_3 = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX="
 
-        self.WMS_4 = "&CRS=EPSG:4326&WIDTH=4800&HEIGHT=4800&STYLES=&FORMAT=image/jpeg&DPI=1000&MAP_RESOLUTION=300&FORMAT_OPTIONS=dpi:300&Layers=orto_foraar_12_5"
+        self.WMS_4 = "&CRS=EPSG:4326&WIDTH=4800&HEIGHT=4800&STYLES=&FORMAT=image/png&DPI=1000&MAP_RESOLUTION=300&FORMAT_OPTIONS=dpi:300&Layers=orto_foraar_12_5"
 
         self.NUM_THREADS = 1
 
@@ -87,7 +87,7 @@ class TileDownloader(object):
 
                 try:
 
-                    current_save_path = os.path.join(self.tile_dir, str(minx) + ',' + str(miny) + ',' + str(maxx) + ',' + str(maxy) +  '.jpeg')
+                    current_save_path = os.path.join(self.tile_dir, str(minx) + ',' + str(miny) + ',' + str(maxx) + ',' + str(maxy) +  '.png')
 
                     # Specify URL from which we download our tile
                     url = os.path.join(self.WMS_3 + str(minx) + ',' + str(miny) + ',' + str(maxx) + ',' + str(maxy) + self.WMS_4)
@@ -108,7 +108,7 @@ class TileDownloader(object):
                     # Once the tile is completely downloaded, we add a 'COMPLETE' string at
                     # the end of its path to signal the Tile_Processing script which tiles
                     # are ready to be processed
-                    os.rename(current_save_path, os.path.join(current_save_path[:-4] + ',COMPLETE.jpeg'))
+                    os.rename(current_save_path, os.path.join(current_save_path[:-4] + ',COMPLETE.png'))
 
                     with open(Path(self.downloaded_path), "a") as csvFile:
 
