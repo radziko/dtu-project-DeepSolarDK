@@ -18,7 +18,7 @@ input_size: 299
 
 # Batch size should be as large as possible to speed up the classification process
 batch_size: 10
-
+0
 # -------- Data --------
 # DIR where tiles are saved
 tile_dir: data/tiles

@@ -5,14 +5,17 @@ import requests
 import os
 import shutil
 from pathlib import Path
+from PIL import Image
+from torch.nn import functional as F
+import numpy as np
 
 class TileProcessor(object):
 
     def __init__(self):
 
         # Execute on gpu, if available
-        #self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-        self.device = torch.device("cpu")
+        self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+        #self.device = torch.device("cpu")
         # ------ Load model configuration ------
         #self.threshold = configuration['threshold']
 
@@ -64,7 +67,7 @@ class TileProcessor(object):
 
         else:
 
-            model.load_state_dict(checkpoint)
+            print("Nope")
 
         return model
 class TileProcessor2(object):
@@ -83,7 +86,7 @@ class TileProcessor2(object):
         #self.input_size = configuration['input_size']
 
         # ------ Specify required input directories ------
-        self.checkpoint_path = "Tyskland/models/DeepSolar_GoogleMaps_classification.tar"
+        self.checkpoint_path = "Tyskland/models/DeepSolar_openNRW_classification.tar"
 
         #self.tile_dir = configuration['tile_dir']
 
@@ -123,26 +126,74 @@ class TileProcessor2(object):
 
             model.load_state_dict(checkpoint['model_state_dict'])
 
-        else:
+       # else:
 
-            model.load_state_dict(checkpoint)
+            #model.load_state_dict(checkpoint)
 
         return model
+
 
 model1 = TileProcessor()
 model2 = TileProcessor2()
 
 
-print(model1.model(torch.rand(2,3,299,299)))
+tile = Image.open(Path("tyskland/PV system 3.png"))
+if not tile.mode == 'RGB':
+    tile = tile.convert('RGB')
+print(tile.size)
 
-current_save_path = os.path.join("testpicture" + ".jpeg")
+tile2 = Image.open(Path("tyskland/PV system 3.png"))
+if not tile2.mode == 'RGB':
+    tile2 = tile2.convert('RGB')
+print(tile2.size)
 
-url = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar_wmts/1.0.0/WMTS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=KortforsyningTilingDK&TILEMATRIX=3&TILEROW=6&TILECOL=8&Layer=orto_foraar_wmts"
-url2 = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX=526669.5629929862916,6141966.641448142938,563371.9738442131784,6165335.754607322626&CRS=EPSG:25832&WIDTH=768&HEIGHT=489&STYLES=&FORMAT=image/jpeg&DPI=96&MAP_RESOLUTION=96&FORMAT_OPTIONS=dpi:96&Layers=orto_foraar"
-url3 = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX=526669.5629929862916,6141966.641448142938,563371.9738442131784,6165335.754607322626&CRS=EPSG:25832&WIDTH=10000&HEIGHT=10000&STYLES=&FORMAT=image/jpeg&DPI=1000&MAP_RESOLUTION=300&FORMAT_OPTIONS=dpi:300&Layers=orto_foraar_12_5"
 
+tile = np.array(tile)
+#tile2 = np.array(tile2)
+
+images = []
+
+for i in range(9):
+    images.append(tile)
+
+#images.append(tile2)
+
+
+print(len(images))
+
+#
+# trans = transforms.Compose([
+#             transforms.Resize(299),
+#             transforms.ToTensor(),
+#             transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5])])
+#
+# images_sub = [torch.unsqueeze(trans(Image.fromarray(image)),0) for image in images]
+#
+# images_sub = torch.cat(images_sub,dim=0)
+#
+# print(images_sub.size())
+#
+# outputs = model1.model(images_sub.to(model1.device))
+#
+# print(outputs)
+#
+# prob = F.softmax(outputs[0], dim=1)
+#
+# prob = prob.cpu().detach().numpy()
+#
+# print(prob)
+
+
+
+##  Download picture from Danish WMS.
+ current_save_path = os.path.join("testpicture" + ".png")
+#
+
+#url = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar_wmts/1.0.0/WMTS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=KortforsyningTilingDK&TILEMATRIX=3&TILEROW=6&TILECOL=8&Layer=orto_foraar_wmts" url2 = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX=526669.5629929862916,6141966.641448142938,563371.9738442131784,6165335.754607322626&CRS=EPSG:25832&WIDTH=768&HEIGHT=489&STYLES=&FORMAT=image/jpeg&DPI=96&MAP_RESOLUTION=96&FORMAT_OPTIONS=dpi:96&Layers=orto_foraar"
+url3 = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX=526669.5629929862916,6141966.641448142938,563371.9738442131784,6165335.754607322626&CRS=EPSG:25832&WIDTH=10000&HEIGHT=10000&STYLES=&FORMAT=image/png&DPI=1000&MAP_RESOLUTION=300&FORMAT_OPTIONS=dpi:300&Layers=orto_foraar_12_5"
+#
 response = requests.get(url3, stream=True)
-
+#
 with open(current_save_path, 'wb') as out_file:
     response.raw.decode_content = True
 
@@ -151,5 +202,17 @@ with open(current_save_path, 'wb') as out_file:
 del response
 print(current_save_path + " has been downloaded")
 
-#for param in model1.model.parameters():
-    #print(param.size())
+
+
+## Parameter check between models:
+# l1 = []
+# l2 = []
+#
+# for param in model1.model.parameters():
+#     l1.append(param)
+#
+# for param in model2.model.parameters():
+#     l2.append(param)
+#
+#
+# print(l1[15] == l2[15])
