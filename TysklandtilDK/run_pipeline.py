@@ -21,10 +21,10 @@ def main():
 
         conf = yaml.load(f, Loader=yaml.FullLoader)
 
-    run_tile_creator = conf.get('run_tile_creator', 1)
-    run_tile_downloader = conf.get('run_tile_downloader', 1)
-    run_tile_processor = conf.get('run_tile_processor', 1)
-    run_tile_updater = conf.get('run_tile_coords_updater', 1)
+    run_tile_creator = False
+    run_tile_downloader = True
+    run_tile_processor = True
+    run_tile_updater = True
     tile_coords_path = conf.get('tile_coords_path', 'data/coords/TileCoords.pickle')
     geojson_path = conf.get('geojson_path', 'utils/deutschlandGeoJSON/2_bundeslaender/1_sehr_hoch.geo.json')
     downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')

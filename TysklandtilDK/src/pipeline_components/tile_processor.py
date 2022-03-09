@@ -241,7 +241,7 @@ class TileProcessor(object):
 
             PV_coords = list(compress(coords_sub,PV_bool))
 
-            print(prob[:,1])
+            print("prop er her" + prob[:,1])
 
             print(PV_coords)
 
