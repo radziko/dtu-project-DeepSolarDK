@@ -21,19 +21,20 @@ def main():
 
         conf = yaml.load(f, Loader=yaml.FullLoader)
 
-    run_tile_creator = False
+    run_tile_creator = True
     run_tile_downloader = True
-    run_tile_processor = True
-    run_tile_updater = True
+    run_tile_processor = False
+    run_tile_updater = False
     tile_coords_path = conf.get('tile_coords_path', 'data/coords/TileCoords.pickle')
     geojson_path = conf.get('geojson_path', 'utils/deutschlandGeoJSON/2_bundeslaender/1_sehr_hoch.geo.json')
     downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
     processed_path = conf.get('processed_path','logs/processing/Processed.csv')
 
+    municipality = 'Ringsted'                                                       # HER er ændret
 
     # ------- GeoJsonHandler provides utility functions -------
 
-    nrw_handler = GeoJsonHandler(geojson_path)
+    nrw_handler = GeoJsonHandler(geojson_path, municipality)                        # HER er ændret
 
     # ------- TileCreator creates pickle file with all tiles in NRW and their respective minx, miny, maxx, maxy coordinates -------
 
@@ -41,7 +42,7 @@ def main():
 
         print("Starting to create a pickle file with all bounding box coordinates for tiles within NRW ... This will take a while")
 
-        tileCreator = TileCreator(configuration=conf, polygon=nrw_handler.polygon)
+        tileCreator = TileCreator(configuration=conf, polygon=nrw_handler.polygon, bounds=nrw_handler.bounds)
 
         tileCreator.defineTileCoords()
 

@@ -3,10 +3,11 @@ from itertools import chain
 from shapely.geometry import Point
 from shapely.geometry.polygon import Polygon
 import pickle
+import numpy as np
 
 class GeoJsonHandler(object):
 
-    def __init__(self, input_dir):
+    def __init__(self, input_dir, input_munic):      # HER er ændret
 
         self.geojson_dir = input_dir
 
@@ -14,7 +15,10 @@ class GeoJsonHandler(object):
 
             self.data = json.load(f)
 
+        self.munic = input_munic                 # HER er ændret
         self.polygon = self.definePolygon()
+
+        self.bounds = self.GetBounds()
 
     def definePolygon(self):
 
@@ -22,7 +26,7 @@ class GeoJsonHandler(object):
         for feature in self.data['features']:
 
             # Select the state of NRW
-            if feature['properties']['label_en'] == 'Ringsted':
+            if feature['properties']['label_en'] == self.munic:      # HER er ændret
                 # list containing all NRW coordinates
                 nrw_coords = feature['geometry']['coordinates']
 
@@ -36,6 +40,22 @@ class GeoJsonHandler(object):
         polygon = Polygon(nrw_coords_tuples)
 
         return polygon
+
+    def GetBounds(self):
+        coordi = []
+        for feature in self.data['features']:
+
+            byer = feature['properties']['label_dk']
+            if byer == self.munic:
+                # Insure all data is obtained
+                coordi += feature['geometry']['coordinates'][0]
+        # Get Eastm North, West, South
+        E = np.max(coordi, axis=0)[0]
+        N = np.max(coordi, axis=0)[1]
+        W = np.min(coordi, axis=0)[0]
+        S = np.min(coordi, axis=0)[1]
+
+        return [E,N,W,S]
 
     def returnTileCoords(self, path_to_pickle):
 

@@ -16,11 +16,13 @@ config_file = 'config.yml'
 with open(config_file, 'rb') as f:
     conf = yaml.load(f, Loader=yaml.FullLoader)
 
-middelfarthandler = GeoJsonHandler('municipalities.geojson')
+
+
+middelfarthandler = GeoJsonHandler('municipalities.geojson','Ringsted')         # HER er ændret
 
 print("Starting to create a pickle file with all bounding box coordinates for tiles within NRW ... This will take a while")
 
-tileCreator = TileCreator(configuration=conf, polygon=middelfarthandler.polygon)
+tileCreator = TileCreator(configuration=conf, polygon=middelfarthandler.polygon, bounds=middelfarthandler.bounds)
 
 tileCreator.defineTileCoords()
 

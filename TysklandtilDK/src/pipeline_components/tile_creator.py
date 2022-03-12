@@ -11,7 +11,7 @@ from shapely.geometry import Point
 
 class TileCreator(object):
 
-    def __init__(self, configuration, polygon):
+    def __init__(self, configuration, polygon, bounds):
 
         self.output_path = configuration['tile_coords_path']
 
@@ -22,10 +22,17 @@ class TileCreator(object):
         self.side = 240
 
         # Bounding box coordinates for NRW, i.e. North, South, East, West
+        self.N = bounds[1]
+        self.S = bounds[3]
+        self.E = bounds[0]
+        self.W = bounds[2]
+
+        """
         self.N = 55.56362697
         self.S = 55.35186174
         self.E = 11.97969255
         self.W = 11.63682787
+        """
 
         self.polygon = polygon
 

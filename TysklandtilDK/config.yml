@@ -1,13 +1,13 @@
 # Configuration
 
 # Which part of the pipeline do you want to execute?
-run_tile_creator: 0
+run_tile_creator: 1
 
-run_tile_downloader: 0
+run_tile_downloader: 1
 
-run_tile_processor: 1
+run_tile_processor: 0
 
-run_tile_coords_updater: 1
+run_tile_coords_updater: 0
 
 # -------- Pipeline Configuration --------
 # Classification threshold
