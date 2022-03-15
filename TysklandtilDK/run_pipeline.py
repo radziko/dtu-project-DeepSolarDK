@@ -10,6 +10,30 @@ from src.pipeline_components.tile_downloader import TileDownloader
 from src.pipeline_components.tile_processor import TileProcessor
 from src.pipeline_components.tile_updater import TileCoordsUpdater
 from src.utils.geojson_handler_utils import GeoJsonHandler
+from ringsted import definePolygon
+from shapely.geometry import Polygon
+from shapely.ops import cascaded_union, unary_union
+
+
+
+
+
+
+
+listen = definePolygon()
+
+a = Polygon(listen[0])
+b = Polygon(listen[1])
+
+new_shape = unary_union([a,b])
+
+
+
+
+
+
+
+
 
 def main():
 
@@ -22,7 +46,7 @@ def main():
         conf = yaml.load(f, Loader=yaml.FullLoader)
 
     run_tile_creator = True
-    run_tile_downloader = True
+    run_tile_downloader = False
     run_tile_processor = False
     run_tile_updater = False
     tile_coords_path = conf.get('tile_coords_path', 'data/coords/TileCoords.pickle')
@@ -30,7 +54,7 @@ def main():
     downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
     processed_path = conf.get('processed_path','logs/processing/Processed.csv')
 
-    municipality = 'Ringsted'                                                       # HER er ændret
+    municipality = 'Middelfart'                                                       # HER er ændret
 
     # ------- GeoJsonHandler provides utility functions -------
 
@@ -38,16 +62,19 @@ def main():
 
     # ------- TileCreator creates pickle file with all tiles in NRW and their respective minx, miny, maxx, maxy coordinates -------
 
-    if run_tile_creator:
 
+
+
+    if run_tile_creator:
         print("Starting to create a pickle file with all bounding box coordinates for tiles within NRW ... This will take a while")
 
-        tileCreator = TileCreator(configuration=conf, polygon=nrw_handler.polygon, bounds=nrw_handler.bounds)
+        tileCreator = TileCreator(configuration=conf, polygon=new_shape, bounds=nrw_handler.bounds)
 
         tileCreator.defineTileCoords()
 
-        print('Pickle file has been sucessfully created')
+        #print('Pickle file now contains the following islands:', counter, '/', len(nrw_handler.polygon), 'for', municipality)
 
+        print('Pickle file has been sucessfully created')
     # Tile_coords is a list of tuples. Each tuple specifies its respective tile by minx, miny, maxx, maxy.
     tile_coords = nrw_handler.returnTileCoords(path_to_pickle=Path(tile_coords_path))
 

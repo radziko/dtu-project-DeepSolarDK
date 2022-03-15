@@ -22,6 +22,7 @@ class GeoJsonHandler(object):
 
     def definePolygon(self):
 
+        polygons = []
         polygons_tuple = []
         # Load geojson for all German states and select NRW
         for feature in self.data['features']:
@@ -35,12 +36,17 @@ class GeoJsonHandler(object):
                 nrw_coords = list(chain(*nrw_coords))
 
                 nrw_coords_tuples = [tuple(elem) for elem in nrw_coords]
-        polygons_tuple.append(nrw_coords_tuples)
+                polygons_tuple.append(nrw_coords_tuples)
+
+
         # It is a closed polygon
         # TODO add assert statement to verify that it is a closed polygon
-        polygon = Polygon(nrw_coords_tuples)
 
-        return polygon
+        [polygons.append(Polygon(eachpoly)) for eachpoly in polygons_tuple]     # Ensure we get list of all polygons
+                                                                                # We use Polygon() to get these
+        #polygon = Polygon(nrw_coords_tuples)
+
+        return polygons
 
     def GetBounds(self):
         coordi = []
