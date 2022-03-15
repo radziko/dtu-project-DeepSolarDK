@@ -83,7 +83,7 @@ class TileCreator(object):
                 # Upper Right
                 UR = Point(maxx, maxy)
 
-                # If bounding box corners are within NRW polygon
+                # If bounding box corners (for tiles!) are within NRW polygon
                 if (self.polygon.intersects(LL) | self.polygon.intersects(LR) | self.polygon.intersects(UL) | self.polygon.intersects(UR)):
 
                     Tile_coords.append((minx, miny, maxx, maxy))
