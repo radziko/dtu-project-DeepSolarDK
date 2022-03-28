@@ -10,7 +10,7 @@ import requests
 from pathlib import Path
 
 
-# This script makes requests to the open NRW web server in order to download geospatial tile imagery.
+# This script makes requests to "Datafordeler.dk" in order to download geospatial tile imagery.
 
 class TileDownloader(object):
 
@@ -26,21 +26,20 @@ class TileDownloader(object):
 
         self.not_downloaded_path = configuration['not_downloaded_path']
 
-        # URL dummy for image request from open NRW server
-        self.WMS_1 = 'https://www.wms.nrw.de/geobasis/wms_nw_dop?SERVICE=WMS&REQUEST=GetMap&Version=1.1.1&LAYERS=nw_dop_rgb&SRS=EPSG:4326&BBOX='
+        # URL dummy for image request from "Datafordeler.dk" - This contains a private login
+        # We please any user to create their own login on "Datafordeler.dk".
 
-        self.WMS_2 = '&WIDTH=4800&HEIGHT=4800&FORMAT=image/png;%20mode=8bit'
+        self.WMS_1 = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX="
 
-        self.WMS_3 = "https://services.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS?username=IWWMVYOYPJ&password=2712.Carl&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX="
-
-        self.WMS_4 = "&CRS=EPSG:4326&WIDTH=4800&HEIGHT=4800&STYLES=&FORMAT=image/png&DPI=1000&MAP_RESOLUTION=300&FORMAT_OPTIONS=dpi:300&Layers=orto_foraar_12_5"
+        self.WMS_2 = "&CRS=EPSG:4326&WIDTH=4800&HEIGHT=4800&STYLES=&FORMAT=image/png&DPI=1000&MAP_RESOLUTION=300&FORMAT_OPTIONS=dpi:300&Layers=orto_foraar_12_5"
 
         self.NUM_THREADS = 1
 
         download_threads = []
 
         for num in range(0, self.NUM_THREADS):
-            # Download_threads is a list which contains thread objects that get passed their respective function to execute, here the download function, and the necessary arguments to execute that
+            # Download_threads is a list which contains thread objects that get passed their respective
+            # function to execute, here the download function, and the necessary arguments to execute that
             # function in form of a tuple
             download_threads.append(threading.Thread(target=self.download, args=(self.tile_coords, num,)))
 
@@ -56,9 +55,9 @@ class TileDownloader(object):
 
     def download(self, Tile_coords, threadCounter):
 
-        # Only tiles where at least one corner is within the NRW polygon
+        # Only tiles where at least one corner is within the municipality polygon
         # will be downloaded. In a second step, i.e. when splitting the tiles, only those images will be processed
-        # where the centerpoint lies within the NRW polygon.
+        # where the centerpoint lies within the municipality polygon.
 
         # Tile_coords is a list of tuples. Each tuple specifies its respective tile by minx, miny, maxx, maxy
         for index, tile in enumerate(Tile_coords):
@@ -90,7 +89,7 @@ class TileDownloader(object):
                     current_save_path = os.path.join(self.tile_dir, str(minx) + ',' + str(miny) + ',' + str(maxx) + ',' + str(maxy) +  '.png')
 
                     # Specify URL from which we download our tile
-                    url = os.path.join(self.WMS_3 + str(minx) + ',' + str(miny) + ',' + str(maxx) + ',' + str(maxy) + self.WMS_4)
+                    url = os.path.join(self.WMS_1 + str(minx) + ',' + str(miny) + ',' + str(maxx) + ',' + str(maxy) + self.WMS_2)
 
                     # Download tile imagery from URL
                     response = requests.get(url, stream=True)

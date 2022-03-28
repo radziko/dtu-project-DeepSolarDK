@@ -5,6 +5,9 @@ from shapely.geometry.polygon import Polygon
 import pickle
 import numpy as np
 
+from shapely.ops import unary_union
+
+
 class GeoJsonHandler(object):
 
     def __init__(self, input_dir, input_munic):      # HER er ændret
@@ -44,9 +47,12 @@ class GeoJsonHandler(object):
 
         [polygons.append(Polygon(eachpoly)) for eachpoly in polygons_tuple]     # Ensure we get list of all polygons
                                                                                 # We use Polygon() to get these
-        #polygon = Polygon(nrw_coords_tuples)
 
-        return polygons
+        #___________Make multipolygons____________
+        multipolygon = unary_union(polygons)
+
+
+        return multipolygon
 
     def GetBounds(self):
         coordi = []
@@ -54,7 +60,7 @@ class GeoJsonHandler(object):
 
             byer = feature['properties']['label_dk']
             if byer == self.munic:
-                # Insure all data is obtained
+                # Ensure all data is obtained
                 coordi += feature['geometry']['coordinates'][0]
         # Get Eastm North, West, South
         E = np.max(coordi, axis=0)[0]

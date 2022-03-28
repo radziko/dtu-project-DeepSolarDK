@@ -21,7 +21,7 @@ class TileCreator(object):
         # Square side length of tiles in meters
         self.side = 240
 
-        # Bounding box coordinates for NRW, i.e. North, South, East, West
+        # Bounding box coordinates for specific municipality, i.e. North, South, East, West
         self.N = bounds[1]
         self.S = bounds[3]
         self.E = bounds[0]
@@ -58,7 +58,8 @@ class TileCreator(object):
 
                 cp = Point(x,y)
 
-                # Download 4800x4800 pixel imagery if one of the bounding box corners is inside the NRW polygon
+                # Download 4800x4800 pixel imagery if one of the bounding box
+                # corners is inside the municipality polygon
 
                 # Bounding box coordinates for a given image tile
                 minx = x - (((self.side * 360) / (2 * np.pi * self.radius * np.cos(np.deg2rad(y))))/2)
@@ -83,7 +84,8 @@ class TileCreator(object):
                 # Upper Right
                 UR = Point(maxx, maxy)
 
-                # If bounding box corners (for tiles!) are within NRW polygon
+                # If bounding box corners (for tiles!) are within municipality polygon
+                # DET VIRKER OGSÅ FOR MULTI POLYGONS!
                 if (self.polygon.intersects(LL) | self.polygon.intersects(LR) | self.polygon.intersects(UL) | self.polygon.intersects(UR)):
 
                     Tile_coords.append((minx, miny, maxx, maxy))

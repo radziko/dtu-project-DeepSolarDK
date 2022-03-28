@@ -95,7 +95,7 @@ class TileProcessor(object):
         maxy = float(maxy)
 
         # Takes a 4800x4800 image tile and returns a list of 320x320 pixel images, if they are within
-        # the NRW polygon
+        # the municipality polygon
 
         tile = np.array(tile)
 
@@ -134,7 +134,7 @@ class TileProcessor(object):
 
             y_coord = y_coord - self.dlat
 
-        # A boolean vector of length 225 indicating whehter a image's centerpoint is within the NRW polygon
+        # A boolean vector of length 225 indicating whehter a image's centerpoint is within the municipality polygon
         coords_boolean = [self.polygon.intersects(Point(elem)) for elem in coords]
 
         # A list containing all images from the current tile that lie within NRW
