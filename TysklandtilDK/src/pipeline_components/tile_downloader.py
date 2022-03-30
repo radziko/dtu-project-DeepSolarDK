@@ -33,7 +33,7 @@ class TileDownloader(object):
 
         self.WMS_2 = "&CRS=EPSG:4326&WIDTH=4800&HEIGHT=4800&STYLES=&FORMAT=image/png&DPI=1000&MAP_RESOLUTION=300&FORMAT_OPTIONS=dpi:300&Layers=orto_foraar_12_5"
 
-        self.NUM_THREADS = 1
+        self.NUM_THREADS = 2
 
         download_threads = []
 

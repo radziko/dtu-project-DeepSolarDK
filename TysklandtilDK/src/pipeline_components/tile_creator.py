@@ -18,8 +18,8 @@ class TileCreator(object):
        # Avg. earth radius in meters
         self.radius = 6371000
 
-        # Square side length of tiles in meters
-        self.side = 240
+        # Square side length of tiles in meters, 12.5 cm GSD.
+        self.side = 600
 
         # Bounding box coordinates for specific municipality, i.e. North, South, East, West
         self.N = bounds[1]

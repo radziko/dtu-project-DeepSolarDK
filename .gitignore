@@ -129,3 +129,5 @@ dmypy.json
 .pyre/
 
 tyskland/models/
+TysklandtilDK/models/
+TysklandtilDK/data/tiles/

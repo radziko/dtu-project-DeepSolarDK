@@ -11,7 +11,6 @@ from src.pipeline_components.tile_processor import TileProcessor
 from src.pipeline_components.tile_updater import TileCoordsUpdater
 from src.pipeline_components.Get_all_muni import List_of_muni
 from src.utils.geojson_handler_utils import GeoJsonHandler
-from DetStoreRodeDoc import definePolygon
 from shapely.geometry import Polygon
 from shapely.ops import cascaded_union, unary_union
 
@@ -25,17 +24,17 @@ def main():
 
         conf = yaml.load(f, Loader=yaml.FullLoader)
 
-    run_tile_creator = True
+    run_tile_creator = False
     run_tile_downloader = False
-    run_tile_processor = False
-    run_tile_updater = False
+    run_tile_processor = True
+    run_tile_updater = True
     tile_coords_path = conf.get('tile_coords_path', 'data/coords/TileCoords.pickle')
     geojson_path = conf.get('geojson_path', 'utils/deutschlandGeoJSON/2_bundeslaender/1_sehr_hoch.geo.json')
     downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
     processed_path = conf.get('processed_path','logs/processing/Processed.csv')
 
-    municipality = 'Middelfart'                                                       # HER er ændret
-    municipalities_list = List_of_muni()
+    municipality = 'Lyngby-Taarbaek'                                                       # HER er ændret
+    #municipalities_list = List_of_muni()
         #GLÆDER MIG TIL AT LAVE ET FORLOOP OVER ALLE OVENSTÅENDE^^
 
     # ------- GeoJsonHandler provides utility functions -------

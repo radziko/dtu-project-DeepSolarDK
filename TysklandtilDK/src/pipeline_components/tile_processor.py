@@ -23,13 +23,13 @@ from src.dataset.dataset import NrwDataset
 import sys
 from src.utils.geojson_handler_utils import GeoJsonHandler
 
-
+#DETTE ER NR1. DEN VIRKER IKKE.
 class TileProcessor(object):
 
     def __init__(self, configuration, polygon):
 
         # Execute on gpu, if available
-        self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+        self.device = torch.device("cpu")
 
         # ------ Load model configuration ------
         self.threshold = configuration['threshold']
@@ -63,9 +63,9 @@ class TileProcessor(object):
         self.radius = 6371000
 
         # Square side length in meters
-        self.side = 16
+        self.side = 40
 
-        # dlat spans a distance of 16 meters in north-south direction:
+        # dlat spans a distance of 40 meters in north-south direction:
         self.dlat = (self.side * 360) / (2 * np.pi * self.radius)
 
     def loadModel(self):
@@ -108,8 +108,8 @@ class TileProcessor(object):
         E = 4800
 
         # The first image is taken from the upper left corner, we then slide from left
-        # to right and from top to bottom. Since our images shall cover 16x16m, the initial
-        # y coordinate is dlat/2 degrees, i.e. 8 meters, south of the maximum y coordinate.
+        # to right and from top to bottom. Since our images shall cover 40x40m, the initial
+        # y coordinate is dlat/2 degrees, i.e. 20 meters, south of the maximum y coordinate.
         y_coord = maxy - self.dlat/2
 
         while N < S:
@@ -203,7 +203,7 @@ class TileProcessor(object):
                 prob = prob.cpu().detach().numpy()
 
                 # If classification is positive, save coordinates x,y into database
-
+                print(prob)
                 PV_bool = prob[:, 1] >= self.threshold
 
                 PV_coords = list(compress(coords_sub, PV_bool))
@@ -241,7 +241,6 @@ class TileProcessor(object):
 
             PV_coords = list(compress(coords_sub,PV_bool))
 
-            print("prop er her" + prob[:,1])
 
             print(PV_coords)
 
@@ -288,8 +287,8 @@ class TileProcessor(object):
             # ToDo: Catch the exception and write it in a second column in the .csv
             except:
 
-                e = sys.exc_info()[0]
-
+                e = sys.exc_info()
+                print(e)
                 # Save the tile which could not be processed and continue
                 with open(Path(self.not_processed_path), "a") as csvFile:
 
