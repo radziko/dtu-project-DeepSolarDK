@@ -23,7 +23,6 @@ from src.dataset.dataset import NrwDataset
 import sys
 from src.utils.geojson_handler_utils import GeoJsonHandler
 
-#DETTE ER NR1. DEN VIRKER IKKE.
 class TileProcessor(object):
 
     def __init__(self, configuration, polygon):
@@ -297,4 +296,4 @@ class TileProcessor(object):
                     writer.writerow([currentTile, e])
 
             # Delete iterated tile
-            os.remove(Path(self.tile_dir + "/" + str(currentTile)))
+            #os.remove(Path(self.tile_dir + "/" + str(currentTile)))
