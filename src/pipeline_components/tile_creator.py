@@ -89,7 +89,7 @@ class TileCreator(object):
                 if (self.polygon.intersects(LL) | self.polygon.intersects(LR) | self.polygon.intersects(UL) | self.polygon.intersects(UR)):
 
                     Tile_coords.append((minx, miny, maxx, maxy))
-
+code
                 # Update longitude value
                 x = x + ((self.side * 360) / (2 * np.pi * self.radius * np.cos(np.deg2rad(y))))
 

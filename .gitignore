@@ -128,7 +128,6 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
-tyskland/models/
-TysklandtilDK/models/
-TysklandtilDK/data/tiles/
-TysklandtilDK/data/splittiles/
+models/
+data/tiles/
+data/splittiles/
