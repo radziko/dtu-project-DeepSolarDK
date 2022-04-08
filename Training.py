@@ -1,10 +1,8 @@
-from testDK1 import TileProcessor2
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
 from torchvision.transforms import ToTensor
-
-from __future__ import print_function, division
+#from __future__ import print_function, division
 import os
 import torch
 import pandas as pd
@@ -16,34 +14,33 @@ from torchvision import transforms, utils
 from torchvision.datasets import ImageFolder
 import torch.nn.functional as F
 
-batch_size = 32
 
+class RandomDataset(Dataset):
+    def __init__(self,X,y):
+        self.X = X
+        self.y = y
 
-data_path = 'path' #Skal skrive path
+    def __len__(self):
+        return len(self.y)
 
-train_dataset = ImageFolder(
-    root=data_path,
-    transform= transforms.ToTensor()
-)
-train_loader = DataLoader(
-    train_dataset,
-    batch_size = 64,
-    num_workers = 1,
-    shuffle = True
-)
-
+    def __getitem__(self, idx):
+        return {'Image':self.X[idx],
+                'Class':self.y[idx]}
 
 class Trainer:
-    def __init__(self,data, lr ,model,loss_fn = nn.BCELoss(),optimizer = torch.optim.Adam):
-        self.data = data
-        self.model = model
+    """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
+    call Trainer.run_training(epochs) to display bar set bar = True"""
+
+    def __init__(self,data,TileProcessor,loss_fn = nn.BCELoss(),optimizer = torch.optim.Adam):
+        self.data = data #Pytorch dataloader
+        self.TileProcessor = TileProcessor #Give the model.
         self.loss_fn = loss_fn
-        self.optimizer = optimizer
-        self.lr = lr
+        self.model = self.TileProcessor.model
+        self.optimizer = optimizer(self.model.parameters)
+        self.loss = 0
 
-
-    def train(self):
-    #"""Takes data as a pytorch dataloader, the model, loss and optimizer """
+    def train(self,lr):
+    #Takes data as a pytorch dataloader, the model, loss and optimizer
      self.model.train()
      for batch, (X,y) in self.data:
         #Use softmax to get preds
@@ -52,18 +49,31 @@ class Trainer:
 
         #Back prop
         self.optimizer.zero_grad()
-        self.loss_fn.backward()
+        self.loss.backward()
         self.optimizer.step()
 
-    def run_training(self,train,model,loss,optimizer,epochs, path):
-      for t in range(epochs):
-         train(train, model, loss, optimizer)
-        #test(test_dataloader, model, loss_fn)
-      print("Done!")
+    def run_training(self,epochs,bar = False):
+        import tqdm
+        for t in tqdm(range(epochs)) if bar == True else range(epochs):
+            self.train(lr = 0.001)
+
+        print("Trainning Done!")
       #Save model params
 
     def save_params(self,savepath):
-        torch.save(model.module.state_dict(), savepath)
+        torch.save(self.model.state_dict(), savepath)
+        print(f'Saved PyTorch Model State to{savepath}')
 
 
 if __name__ == '__main__':
+    from testdk1 import TileProcessor2 #import the processor
+    batch_size = 1
+    TileProcessor = TileProcessor2()
+    # Create a random dataset
+    data = torch.rand(1000,299,299,3)
+    labels = torch.randint(low = 0, high = 2, size = (10,))
+    train_data = RandomDataset(data,labels)
+
+    #Make the data a dataloader to use for training
+    train_dataloader = DataLoader(data, batch_size = batch_size, shuffle = True)
+    trainer = Trainer(train_data,TileProcessor)
