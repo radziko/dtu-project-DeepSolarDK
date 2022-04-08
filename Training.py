@@ -16,6 +16,8 @@ from torchvision import transforms, utils
 from torchvision.datasets import ImageFolder
 import torch.nn.functional as F
 
+batch_size = 32
+
 
 data_path = 'path' #Skal skrive path
 
@@ -25,9 +27,9 @@ train_dataset = ImageFolder(
 )
 train_loader = DataLoader(
     train_dataset,
-    batch_size=64,
-    num_workers=1,
-    shuffle=True
+    batch_size = 64,
+    num_workers = 1,
+    shuffle = True
 )
 
 
