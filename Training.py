@@ -14,18 +14,16 @@ from torchvision import transforms, utils
 from torchvision.datasets import ImageFolder
 import torch.nn.functional as F
 
-
 class RandomDataset(Dataset):
     def __init__(self,X,y):
         self.X = X
         self.y = y
 
+    def __getitem__(self, idx):
+        return self.X[idx],self.y[idx]
+
     def __len__(self):
         return len(self.y)
-
-    def __getitem__(self, idx):
-        return {'Image':self.X[idx],
-                'Class':self.y[idx]}
 
 class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
@@ -44,7 +42,7 @@ class Trainer:
      self.model.train()
      for batch, (X,y) in self.data:
         #Use softmax to get preds
-        pred = F.softmax(model(X))
+        pred = F.softmax(self.model(X))
         self.loss = self.loss_fn(pred, y)
 
         #Back prop
@@ -69,11 +67,13 @@ if __name__ == '__main__':
     from testdk1 import TileProcessor2 #import the processor
     batch_size = 1
     TileProcessor = TileProcessor2()
+    TileProcessor.checkpoint_path = '/Users/mads/Desktop/DTU/4_Semester/FagProjekt'
+
     # Create a random dataset
     data = torch.rand(1000,299,299,3)
-    labels = torch.randint(low = 0, high = 2, size = (10,))
+    labels = torch.randint(low = 0, high = 2, size = (1000,))
     train_data = RandomDataset(data,labels)
 
     #Make the data a dataloader to use for training
-    train_dataloader = DataLoader(data, batch_size = batch_size, shuffle = True)
+    train_dataloader = DataLoader(train_data, batch_size = batch_size, shuffle = True)
     trainer = Trainer(train_data,TileProcessor)
