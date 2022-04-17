@@ -131,3 +131,6 @@ dmypy.json
 models/
 data/tiles/
 data/splittiles/
+.idea/
+.DS_Store
+

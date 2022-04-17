@@ -11,9 +11,9 @@ from shapely.geometry import Point
 
 class TileCreator(object):
 
-    def __init__(self, configuration, polygon, bounds):
+    def __init__(self, outpath, polygon, bounds):
 
-        self.output_path = configuration['tile_coords_path']
+        self.output_path = outpath
 
        # Avg. earth radius in meters
         self.radius = 6371000
@@ -89,7 +89,6 @@ class TileCreator(object):
                 if (self.polygon.intersects(LL) | self.polygon.intersects(LR) | self.polygon.intersects(UL) | self.polygon.intersects(UR)):
 
                     Tile_coords.append((minx, miny, maxx, maxy))
-code
                 # Update longitude value
                 x = x + ((self.side * 360) / (2 * np.pi * self.radius * np.cos(np.deg2rad(y))))
 

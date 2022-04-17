@@ -31,7 +31,7 @@ class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
     call Trainer.run_training(epochs) to display bar set bar = True"""
 
-    def __init__(self,data,TileProcessor,loss_fn = nn.BCELoss(),optimizer = torch.optim.Adam):
+    def __init__(self, data, TileProcessor, loss_fn = nn.BCELoss(),optimizer = torch.optim.Adam):
         self.data = data #Pytorch dataloader
         self.TileProcessor = TileProcessor #Give the model.
         self.loss_fn = loss_fn

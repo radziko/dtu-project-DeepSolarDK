@@ -20,21 +20,22 @@ def main():
 
     config_file = 'config.yml'
 
+    municipality = 'Herlev'
+
     with open(config_file, 'rb') as f:
 
         conf = yaml.load(f, Loader=yaml.FullLoader)
 
     run_tile_creator = True
-    run_tile_downloader = True
+    run_tile_downloader = False
     run_tile_processor = False
     run_tile_updater = False
 
-    tile_coords_path = conf.get('tile_coords_path', 'data/coords/TileCoords.pickle')
+    tile_coords_path = f"data/coords/Tile_coords_{municipality}.pickle"
     geojson_path = conf.get('geojson_path', 'utils/deutschlandGeoJSON/2_bundeslaender/1_sehr_hoch.geo.json')
     downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
     processed_path = conf.get('processed_path','logs/processing/Processed.csv')
 
-    municipality = 'Lyngby-Taarbaek'                                                       # HER er ændret
     #municipalities_list = List_of_muni()
         #GLÆDER MIG TIL AT LAVE ET FORLOOP OVER ALLE OVENSTÅENDE^^
 
@@ -48,9 +49,9 @@ def main():
 
 
     if run_tile_creator:
-        print("Starting to create a pickle file with all bounding box coordinates for tiles within NRW ... This will take a while")
+        print(f"Starting to create a pickle file with all bounding box coordinates for tiles within {municipality} ... This will take a while")
 
-        tileCreator = TileCreator(configuration=conf, polygon=municipality_handler.polygon, bounds=municipality_handler.bounds)
+        tileCreator = TileCreator(outpath=tile_coords_path, polygon=municipality_handler.polygon, bounds=municipality_handler.bounds)
 
         tileCreator.defineTileCoords()
 
