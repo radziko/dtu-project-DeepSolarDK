@@ -39,7 +39,7 @@ S = np.min(coordi, axis=0)[1]
 print(W,E,N,S)
 
 
-def definePolygon():
+def definePolygon(muni = "Middelfart"):
     # Load geojson for all German states and select NRW
 
     polygons_tuple = []
@@ -47,7 +47,7 @@ def definePolygon():
     for feature in data['features']:
 
         # Select the state of NRW
-        if feature['properties']['label_en'] == "Middelfart":  # HER er ændret
+        if feature['properties']['label_en'] == muni:  # HER er ændret
             # list containing all NRW coordinates
             nrw_coords = feature['geometry']['coordinates']
 
