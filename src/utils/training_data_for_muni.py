@@ -52,7 +52,14 @@ solarp_for_muni = []
 for (a,b) in zip(d['lat'],d['lon']):
     LL = Point(b, a)
     if new_shape.intersects(LL):
-        solarp_for_muni.append((b,a))
+        solarp_for_muni.append([b,a])
 
-print("There are", len(solarp_for_muni), "solar images in",  muni)
+import csv
+data = solarp_for_muni
+file = open('../../data/pv_database/muni_database.csv', 'w+', newline ='')
+with file:
+    write = csv.writer(file)
+    write.writerow(['lon','lat'])
+    write.writerows(data)
+print("There are", len(solarp_for_muni), "solar images in",  muni, '\n', "The data from BBR is saved in ¨muni_database.csv¨")
 print(solarp_for_muni)
