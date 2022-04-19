@@ -26,9 +26,9 @@ def main():
 
         conf = yaml.load(f, Loader=yaml.FullLoader)
 
-    run_tile_creator = True
+    run_tile_creator = False
     run_tile_downloader = False
-    run_tile_processor = False
+    run_tile_processor = True
     run_tile_updater = False
 
     tile_coords_path = f"data/coords/Tile_coords_{municipality}.pickle"
@@ -44,7 +44,6 @@ def main():
     municipality_handler = GeoJsonHandler(geojson_path, municipality)                        # HER er ændret
 
     # ------- TileCreator creates pickle file with all tiles in municipality and their respective minx, miny, maxx, maxy coordinates -------
-
 
 
 
@@ -99,5 +98,4 @@ def main():
 
 
 if __name__ == '__main__':
-
     main()

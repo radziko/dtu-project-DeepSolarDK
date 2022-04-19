@@ -28,7 +28,7 @@ class TileProcessor(object):
     def __init__(self, configuration, polygon):
 
         # Execute on gpu, if available
-        self.device = torch.device("cuda")
+        self.device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
         # ------ Load model configuration ------
         self.threshold = configuration['threshold']
