@@ -30,7 +30,7 @@ geojson_path = conf.get('geojson_path', 'utils/deutschlandGeoJSON/2_bundeslaende
 downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
 processed_path = conf.get('processed_path', 'logs/processing/Processed.csv')
 
-municipality = 'Lyngby-Taarbaek'
+municipality = 'Herlev'
 # ------- GeoJsonHandler provides utility functions -------
 
 municipality_handler = GeoJsonHandler(geojson_path, municipality)
