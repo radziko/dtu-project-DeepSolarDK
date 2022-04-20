@@ -75,6 +75,7 @@ class TileProcessorWithHist(TileProcessor):
                         writer = csv.writer(csvFile, lineterminator="\n")
                         for elem in range(len(PV_coords)):
                             writer.writerow([PV_coords[elem]])
+
             #Hvorfor gør vi det to gange???
             images_sub = images[self.batch_size * k:length]
             coords_sub = coords[self.batch_size * k:length]
@@ -85,7 +86,7 @@ class TileProcessorWithHist(TileProcessor):
             outputs = self.model(images_sub.to(self.device))
             prob = F.softmax(outputs, dim=1)
             prob = prob.cpu().detach().numpy()
-
+            self.probs.append(prob)
 
             # If classification is positive, save coordinates x,y into database
             PV_bool = prob[:, 1] >= self.threshold
@@ -98,12 +99,61 @@ class TileProcessorWithHist(TileProcessor):
                     for elem in range(len(PV_coords)):
                         writer.writerow([PV_coords[elem]])
 
+    def run(self):
+
+        print('Dataset Size:', len(self.dataset))
+
+        dataloader = DataLoader(self.dataset, batch_size=1, num_workers=0)
+
+        self.model.eval()
+
+        trans = transforms.Compose([
+            transforms.Resize(self.input_size),
+            transforms.ToTensor(),
+            transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5])
+        ])
+
+        for i, batch in enumerate(dataloader):
+            print(f'Super{i}')
+            if i > 3:
+                break
+            currentTile = batch[0]
+
+            # Try to process and record it
+            try:
+
+                self.processTiles(currentTile, trans)
+
+                with open(Path(self.processed_path), "a") as csvFile:
+
+                    writer = csv.writer(csvFile, lineterminator="\n")
+
+                    writer.writerow([currentTile])
+
+            # Only tiles that weren't fully processed are saved subsequently
+            # ToDo: Catch the exception and write it in a second column in the .csv
+            except:
+
+                e = sys.exc_info()
+                print(e)
+                # Save the tile which could not be processed and continue
+                with open(Path(self.not_processed_path), "a") as csvFile:
+
+                    writer = csv.writer(csvFile, lineterminator="\n")
+
+                    writer.writerow([currentTile, e])
+
+            # Delete iterated tile
+            #os.remove(Path(self.tile_dir + "/" + str(currentTile)))
+
+
     def plot_distribution(self, bins = 30, alpha = 0.5):
         proba = np.concatenate(self.probs, axis = 0)
         true,false = proba[:,0], proba[:,1] # Get the predictions in seperate variables
-        d = d = {'false': false, 'true':true}
-        df = pd.DataFrame(data=d)
-        df.plot.hist(bins=bins, alpha=alpha).get_figure().savefig('HerlevDistribution')
+       # d = d = {'false': false, 'true':true}
+        #df = pd.DataFrame(data=d)
+        sns.histplot([true, false], bins=100, stat='count')
+        #df.plot.hist(bins=bins, alpha=alpha).get_figure().savefig('HerlevDistribution')
 
 def main_w_hist(run_tile_creator = False,
                 run_tile_downloader = False,
