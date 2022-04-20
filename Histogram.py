@@ -30,7 +30,6 @@ from src.pipeline_components.tile_downloader import TileDownloader
 from src.pipeline_components.tile_processor import TileProcessor
 from src.utils.geojson_handler_utils import GeoJsonHandler
 
-
 class TileProcessorWithHist(TileProcessor):
     def __init__(self,configuration,polygon):
         super().__init__(configuration,polygon)
@@ -99,15 +98,18 @@ class TileProcessorWithHist(TileProcessor):
                     for elem in range(len(PV_coords)):
                         writer.writerow([PV_coords[elem]])
 
-    def plot_distribution(self):
-        plots = np.array(self.probs)
-        sns.histplot(plots)
-
+    def plot_distribution(self, bins = 30, alpha = 0.5):
+        proba = np.concatenate(self.probs, axis = 0)
+        true,false = proba[:,0], proba[:,1] # Get the predictions in seperate variables
+        d = d = {'false': false, 'true':true}
+        df = pd.DataFrame(data=d)
+        df.plot.hist(bins=bins, alpha=alpha).get_figure().savefig('HerlevDistribution')
 
 def main_w_hist(run_tile_creator = False,
                 run_tile_downloader = False,
-                run_tile_processor = False,
-                municipality= 'Herlev'
+                run_tile_processor = True,
+                municipality= 'Herlev',
+                plot_dist = True
                 ):
 
     # ------- Read configuration -------
@@ -127,9 +129,17 @@ def main_w_hist(run_tile_creator = False,
     if run_tile_processor:
         tileProcessor = TileProcessorWithHist(configuration=conf, polygon=municipality_handler.polygon)
         tileProcessor.run()
+        if plot_dist:
+            tileProcessor.plot_distribution()
 
 if __name__ == '__main__':
-    main_w_hist(run_tile_creator=True,
-                run_tile_downloader=True,
+    main_w_hist(run_tile_creator=False,
+                run_tile_downloader=False,
                 run_tile_processor=True,
-                municipality='Herlev')
+                municipality='Herlev',
+                plot_dist= True)
+
+
+
+
+

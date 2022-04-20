@@ -12,3 +12,5 @@
 "12.41740008294481,55.73187009404721,12.426983858617119,55.73726602368272,COMPLETE.png","(<class 'AttributeError'>, AttributeError(""'TileProcessorWithHist' object has no attribute 'threshol'""), <traceback object at 0x7fa636909e00>)"
 "12.388647430643891,55.74266195331823,12.39823385688418,55.748057882953745,COMPLETE.png","(<class 'KeyboardInterrupt'>, KeyboardInterrupt(), <traceback object at 0x7fa636909bc0>)"
 "12.446136841766064,55.721078234776186,12.455717968675524,55.7264741644117,COMPLETE.png","(<class 'KeyboardInterrupt'>, KeyboardInterrupt(), <traceback object at 0x7fcea2132a40>)"
+"12.40782028312447,55.74266195331823,12.41740670936476,55.748057882953745,COMPLETE.png","(<class 'KeyboardInterrupt'>, KeyboardInterrupt(), <traceback object at 0x7fc9bd010240>)"
+"12.40782028312447,55.74266195331823,12.41740670936476,55.748057882953745,COMPLETE.png","(<class 'KeyboardInterrupt'>, KeyboardInterrupt(), <traceback object at 0x7feafa56a700>)"
