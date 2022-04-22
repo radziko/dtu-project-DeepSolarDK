@@ -47,3 +47,8 @@ geojson_path: municipalities.geojson
 # -------- Model Checkpoint --------
 # Path for loading model weights
 checkpoint_path: models/DeepSolar_openNRW_classification.tar
+
+seg_checkpoint_path: models/DeepSolar_GoogleMaps_classification.tar
+
+#---------Run Segmentation----------
+run_segmentation: True

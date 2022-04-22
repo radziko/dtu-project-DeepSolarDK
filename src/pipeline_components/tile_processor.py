@@ -21,6 +21,7 @@ from torchvision.models import Inception3
 from torch.utils.data import Dataset, DataLoader
 from src.dataset.dataset import NrwDataset
 import sys
+from torchvision.models.segmentation.deeplabv3 import DeepLabHead
 from src.utils.geojson_handler_utils import GeoJsonHandler
 
 class TileProcessor(object):
@@ -40,6 +41,7 @@ class TileProcessor(object):
 
         # ------ Specify required input directories ------
         self.checkpoint_path = configuration['checkpoint_path']
+        self.seg_checkpoint_path = configuration['seg_checkpoint_path'] #Til Segmentering
 
         self.tile_dir = configuration['tile_dir']
 
@@ -52,6 +54,11 @@ class TileProcessor(object):
 
         # ------ Load model and dataset ------
         self.model = self.loadModel()
+        self.seg_model = self.loadSegModel() #OBS lige nu loader den ikke vægtene men initialiserer bare DeepLab pga. forkerte vægte
+
+        # ------Variables for segmentation----
+        self.run_segmentation = configuration['run_segmentation']
+        self.masks = {}
 
         self.dataset = NrwDataset(self.tile_dir)
 
@@ -192,6 +199,7 @@ class TileProcessor(object):
 
                 prob = F.softmax(outputs, dim=1)
 
+
                 # detach() detaches the output from the computational graph.
                 # So no gradient will be backproped along this variable.
                 # For example if you’re computing some indices from the output of the
@@ -200,6 +208,10 @@ class TileProcessor(object):
                 # before providing them.
 
                 prob = prob.cpu().detach().numpy()
+                if self.run_segmentation:
+                    for i,image in enumerate(images_sub):
+                        if prob[i,1] > self.threshold:
+                            self.masks[coords_sub[i]] = self.seg_model(image[None,:])['out'] #Save the mask into dict with cord as key
 
                 # If classification is positive, save coordinates x,y into database
                 print(prob)
@@ -233,6 +245,11 @@ class TileProcessor(object):
             prob = F.softmax(outputs, dim=1)
 
             prob = prob.cpu().detach().numpy()
+
+            if self.run_segmentation:
+                for i, image in enumerate(images_sub):
+                    if prob[i, 1] > self.threshold:
+                        self.masks[coords_sub[i]] = self.seg_model(image[None, :])['out']  # Save the mask into dict with cord as key
 
             # If classification is positive, save coordinates x,y into database
 
@@ -297,3 +314,17 @@ class TileProcessor(object):
 
             # Delete iterated tile
             #os.remove(Path(self.tile_dir + "/" + str(currentTile)))
+
+    def loadSegModel(self):
+
+        seg_model = models.segmentation.deeplabv3_resnet101(pretrained=True, progress=True)
+
+        seg_model.classifier = DeepLabHead(2048, 1)
+        #Vi har hentet de forkerte vægte til segmenteringen så vi kan ikke loade dem. Men resten af segmentation modellen kører
+        #checkpoint = torch.load(self.seg_checkpoint_path, map_location = self.device)
+
+        #seg_model.load_state_dict(checkpoint['model_state_dict'])
+
+        seg_model.eval()
+
+        return seg_model

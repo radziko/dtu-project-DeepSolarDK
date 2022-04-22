@@ -118,11 +118,11 @@ class TileProcessor2(object):
 
     def loadModel(self):
         # Specify model architecture
-        model = Inception3(num_classes=2, aux_logits=True, transform_input=False)
+        model = Inception3(num_classes=2, aux_logits = True, transform_input=False)
         model = model.to(self.device)
 
         # Load old parameters
-        checkpoint = torch.load(self.checkpoint_path, map_location=self.device)
+        checkpoint = torch.load(self.checkpoint_path, map_location = self.device)
 
         if self.checkpoint_path[-4:] == '.tar':  # it is a checkpoint dictionary rather than just model parameters
 
