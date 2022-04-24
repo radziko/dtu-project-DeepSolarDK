@@ -27,6 +27,7 @@ tile_coords_path: data/coords/Tile_coords_Bottrop_ringsted.pickle
 
 # Path to csv where PV locations are stored
 pv_db_path: data/pv_database/PVs_DK.csv      # DET HER SER FORKERT UD!!!!!!!!!!!!!CARLCARLCARL
+pv_seg_path: data/Masks/masks.csv
 
 # Path to csv which lists all completely processed tiles
 processed_path: logs/processing/Processed.csv
@@ -48,7 +49,7 @@ geojson_path: municipalities.geojson
 # Path for loading model weights
 checkpoint_path: models/DeepSolar_openNRW_classification.tar
 
-seg_checkpoint_path: models/DeepSolar_GoogleMaps_classification.tar
+seg_checkpoint_path: models/deeplabv3_weights.tar
 
 #---------Run Segmentation----------
 run_segmentation: True

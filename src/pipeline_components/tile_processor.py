@@ -52,6 +52,8 @@ class TileProcessor(object):
 
         self.not_processed_path = configuration['not_processed_path']
 
+        self.pv_seg_path = configuration['pv_seg_path']
+
         # ------ Load model and dataset ------
         self.model = self.loadModel()
         self.seg_model = self.loadSegModel() #OBS lige nu loader den ikke vægtene men initialiserer bare DeepLab pga. forkerte vægte
@@ -209,9 +211,11 @@ class TileProcessor(object):
 
                 prob = prob.cpu().detach().numpy()
                 if self.run_segmentation:
+                    self.masks = {}
                     for i,image in enumerate(images_sub):
                         if prob[i,1] > self.threshold:
-                            self.masks[coords_sub[i]] = self.seg_model(image[None,:])['out'] #Save the mask into dict with cord as key
+                            self.masks[coords_sub[i]] = self.seg_model(image[None,:])['out'][0,:,:,:].cpu().detach().numpy()  #Save the mask into dict with cord as key
+                            self.write_seg_to_csv() #Writes the segmentatio to a .csv file
 
                 # If classification is positive, save coordinates x,y into database
                 print(prob)
@@ -247,10 +251,11 @@ class TileProcessor(object):
             prob = prob.cpu().detach().numpy()
 
             if self.run_segmentation:
+                self.masks = {}
                 for i, image in enumerate(images_sub):
                     if prob[i, 1] > self.threshold:
-                        self.masks[coords_sub[i]] = self.seg_model(image[None, :])['out']  # Save the mask into dict with cord as key
-
+                        self.masks[coords_sub[i]] = self.seg_model(image[None, :])['out'][0,:,:,:].cpu().detach().numpy() # Save the mask into dict with cord as key
+                        self.write_seg_to_csv()
             # If classification is positive, save coordinates x,y into database
 
             PV_bool = prob[:, 1] >= self.threshold
@@ -321,10 +326,24 @@ class TileProcessor(object):
 
         seg_model.classifier = DeepLabHead(2048, 1)
         #Vi har hentet de forkerte vægte til segmenteringen så vi kan ikke loade dem. Men resten af segmentation modellen kører
-        #checkpoint = torch.load(self.seg_checkpoint_path, map_location = self.device)
+        checkpoint = torch.load(self.seg_checkpoint_path, map_location = self.device)
 
-        #seg_model.load_state_dict(checkpoint['model_state_dict'])
+        seg_model.load_state_dict(checkpoint['model_state_dict'])
 
         seg_model.eval()
 
         return seg_model
+
+    def write_seg_to_csv(self):
+        cords = self.masks.keys()
+        if self.masks.keys() != []:
+
+            with open(Path(self.pv_seg_path), "a") as csvFile:
+
+                writer = csv.writer(csvFile, lineterminator="\n")
+
+                for cord in cords:
+                    mask = self.masks[cord]
+                    writer.writerow([cord])
+                    for line in mask[0]:
+                        writer.writerow([line])
