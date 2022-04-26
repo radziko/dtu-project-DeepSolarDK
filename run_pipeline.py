@@ -14,6 +14,10 @@ from src.utils.geojson_handler_utils import GeoJsonHandler
 from shapely.geometry import Polygon
 from shapely.ops import cascaded_union, unary_union
 
+#For training
+from Training import Trainer, find_data
+from torch.utils.data import DataLoader
+
 def main():
 
     # ------- Read configuration -------
@@ -30,6 +34,7 @@ def main():
     run_tile_downloader = False
     run_tile_processor = True
     run_tile_updater = False
+    run_training = False
 
     tile_coords_path = f"data/coords/Tile_coords_{municipality}.pickle"
     geojson_path = conf.get('geojson_path', "municipalities.geojson")
@@ -93,6 +98,17 @@ def main():
         updater = TileCoordsUpdater(configuration=conf, tile_coords=tile_coords)
 
         updater.update()
+
+    if run_training:
+        Tileprocessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
+        batch_size = 16
+        
+        #Vi skal have dannet et datasæt af vores træning
+        train_dataloader = DataLoader(train_data, batch_size = batch_size, shuffle = True)
+        trainer = Trainer(train_dataloader, TileProcessor)
+
+        trainer.run(run_training)
+        trainer.save_params()
 
 
 if __name__ == '__main__':
