@@ -70,7 +70,7 @@ class Trainer:
         torch.save(self.model.state_dict(), path)
         print(f'Saved PyTorch Model State to{self.savepath}')
 
-def findData(rootpath, batch_size, shuffle):
+def find_data(rootpath, batch_size, shuffle):
     import torch
     from torchvision import transforms, datasets
 
@@ -120,6 +120,7 @@ if __name__ == '__main__':
 
     #Træning
     batch_size = 16
+    epochs = 2
     TileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
     # Create a random dataset
@@ -131,7 +132,7 @@ if __name__ == '__main__':
 
     #Make the data a dataloader to use for training
     #train_dataloader = DataLoader(train_data, batch_size = batch_size, shuffle = True)
-    train_dataloader = findData(root, batch_size = batch_size, shuffle = True)
+    train_dataloader = find_data(root, batch_size = batch_size, shuffle = True)
     trainer = Trainer(train_dataloader,TileProcessor)
 
-    trainer.run_training(2)
+    trainer.run_training(epochs)

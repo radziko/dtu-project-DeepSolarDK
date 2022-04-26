@@ -102,12 +102,13 @@ def main():
     if run_training:
         Tileprocessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
         batch_size = 16
+        epochs = 2
         
         #Vi skal have dannet et datasæt af vores træning
-        train_dataloader = DataLoader(train_data, batch_size = batch_size, shuffle = True)
+        train_dataloader = find_data
         trainer = Trainer(train_dataloader, TileProcessor)
 
-        trainer.run(run_training)
+        trainer.run_training(epochs)
         trainer.save_params()
 
 
