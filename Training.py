@@ -29,15 +29,17 @@ class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
     call Trainer.run_training(epochs) to display bar set bar = True"""
 
-    def __init__(self,data,TileProcessor,loss_fn = nn.CrossEntropyLoss(),optimizer = torch.optim.Adam):
-        self.data = data #Pytorch dataloader
+    def __init__(self,dataloader,TileProcessor,optimizer = torch.optim.Adam, weights = torch.tensor([0.5, 0.5])):
+        self.data = dataloader #Pytorch dataloader
         self.TileProcessor = TileProcessor #Give the model.
-        self.loss_fn = loss_fn
         self.model = self.TileProcessor.model
         self.parameters = self.model.parameters
         self.optimizer = optimizer(self.parameters())
         self.loss = 0
+        self.weights = weights
+        self.loss_fn = nn.CrossEntropyLoss(weight=self.weights)  # Definer med class imbalance weights
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.savepath = "models/"
 
     def train(self,lr):
     #Takes data as a pytorch dataloader, the model, loss and optimizer
@@ -63,9 +65,29 @@ class Trainer:
         print("Trainning Done!")
       #Save model params
 
-    def save_params(self,savepath):
-        torch.save(self.model.state_dict(), savepath)
-        print(f'Saved PyTorch Model State to{savepath}')
+    def save_params(self):
+        path = os.path.join(self.savepath, 'HerlevWeights.pth.tar')
+        torch.save(self.model.state_dict(), path)
+        print(f'Saved PyTorch Model State to{self.savepath}')
+
+def findData(rootpath, batch_size, shuffle):
+    import torch
+    from torchvision import transforms, datasets
+
+    #images_sub = [torch.unsqueeze(trans(Image.fromarray(image)), 0) for image in images_sub]
+
+    trans = transforms.Compose([
+        transforms.Resize(299),
+        transforms.ToTensor(),
+        transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5])
+    ])
+
+    dataset = datasets.Imagefolder(root=rootpath,transform=trans)
+
+    data_loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle = shuffle)
+
+    return data_loader
+    #return X, y = next(iter(data_loader))
 
 
 if __name__ == '__main__':
@@ -101,12 +123,15 @@ if __name__ == '__main__':
     TileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
     # Create a random dataset
-    data = torch.rand(1000,3,299,299) #model tager input shape: [batch,3,299,299]
-    labels = torch.randint(low = 0, high = 2, size = (100,2))
-    train_data = RandomDataset(data,labels)
+    #data = torch.rand(1000,3,299,299) #model tager input shape: [batch,3,299,299]
+    #labels = torch.randint(low = 0, high = 2, size = (100,2))
+    #train_data = RandomDataset(data,labels)
+
+    root = "data/roots/"
 
     #Make the data a dataloader to use for training
-    train_dataloader = DataLoader(train_data, batch_size = batch_size, shuffle = True)
+    #train_dataloader = DataLoader(train_data, batch_size = batch_size, shuffle = True)
+    train_dataloader = findData(root, batch_size = batch_size, shuffle = True)
     trainer = Trainer(train_dataloader,TileProcessor)
 
     trainer.run_training(2)
