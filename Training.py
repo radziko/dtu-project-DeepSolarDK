@@ -4,26 +4,29 @@ from torch.utils.data import DataLoader
 from torchvision.transforms import ToTensor
 #from __future__ import print_function, division
 import os
+os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE" #Kan fjernes
 import torch
 import pandas as pd
 from skimage import io, transform
 import numpy as np
 import matplotlib.pyplot as plt
 from torch.utils.data import Dataset, DataLoader
+import torchvision
+import torch.nn.functional as F
+import torch
 from torchvision import transforms, utils
 from torchvision.datasets import ImageFolder
-import torch.nn.functional as F
 
-class RandomDataset(Dataset):
-    def __init__(self,X,y):
-        self.X = X
-        self.y = y
-
-    def __getitem__(self, idx):
-        return self.X[idx],self.y[idx]
-
-    def __len__(self):
-        return len(self.y)
+#class RandomDataset(Dataset):
+#    def __init__(self,X,y):
+#        self.X = X
+#        self.y = y
+#
+#    def __getitem__(self, idx):
+#        return self.X[idx],self.y[idx]
+#
+#    def __len__(self):
+#        return len(self.y)
 
 class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
@@ -71,9 +74,6 @@ class Trainer:
         print(f'Saved PyTorch Model State to{self.savepath}')
 
 def find_data(rootpath, batch_size, shuffle):
-    import torch
-    from torchvision import transforms, datasets
-
     #images_sub = [torch.unsqueeze(trans(Image.fromarray(image)), 0) for image in images_sub]
 
     trans = transforms.Compose([
@@ -82,7 +82,7 @@ def find_data(rootpath, batch_size, shuffle):
         transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5])
     ])
 
-    dataset = datasets.Imagefolder(root=rootpath,transform=trans)
+    dataset = ImageFolder(root=rootpath,transform=trans)
 
     data_loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle = shuffle)
 
@@ -111,7 +111,7 @@ if __name__ == '__main__':
     downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
     processed_path = conf.get('processed_path', 'logs/processing/Processed.csv')
 
-    municipality = 'Lyngby-Taarbaek'  # HER er ændret
+    municipality = 'Herlev'  # HER er ændret
 
     # ------- GeoJsonHandler provides utility functions -------
 
@@ -128,10 +128,11 @@ if __name__ == '__main__':
     #labels = torch.randint(low = 0, high = 2, size = (100,2))
     #train_data = RandomDataset(data,labels)
 
-    root = "data/roots/"
+    root = "data/datatest/"
 
     #Make the data a dataloader to use for training
     #train_dataloader = DataLoader(train_data, batch_size = batch_size, shuffle = True)
+
     train_dataloader = find_data(root, batch_size = batch_size, shuffle = True)
     trainer = Trainer(train_dataloader,TileProcessor)
 

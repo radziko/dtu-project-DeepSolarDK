@@ -133,4 +133,5 @@ data/tiles/
 data/splittiles/
 .idea/
 .DS_Store
-
+data/roots
+data/datatest
