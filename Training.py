@@ -84,7 +84,8 @@ if __name__ == '__main__':
 
 
     tile_coords_path = conf.get('tile_coords_path', 'data/coords/TileCoords.pickle')
-    geojson_path = conf.get('geojson_path', 'utils/deutschlandGeoJSON/2_bundeslaender/1_sehr_hoch.geo.json')
+    geojson_path = conf.get('geojson_path', "municipalities.geojson")
+                            #'utils/deutschlandGeoJSON/2_bundeslaender/1_sehr_hoch.geo.json')
     downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
     processed_path = conf.get('processed_path', 'logs/processing/Processed.csv')
 
