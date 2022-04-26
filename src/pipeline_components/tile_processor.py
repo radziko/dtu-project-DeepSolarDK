@@ -211,11 +211,7 @@ class TileProcessor(object):
 
                 prob = prob.cpu().detach().numpy()
                 if self.run_segmentation:
-                    self.masks = {}
-                    for i,image in enumerate(images_sub):
-                        if prob[i,1] > self.threshold:
-                            self.masks[coords_sub[i]] = self.seg_model(image[None,:])['out'][0,:,:,:].cpu().detach().numpy()  #Save the mask into dict with cord as key
-                            self.write_seg_to_csv() #Writes the segmentatio to a .csv file
+                    self.run_segmentation_proces(prob, images_sub, coords_sub)
 
                 # If classification is positive, save coordinates x,y into database
                 print(prob)
@@ -251,11 +247,7 @@ class TileProcessor(object):
             prob = prob.cpu().detach().numpy()
 
             if self.run_segmentation:
-                self.masks = {}
-                for i, image in enumerate(images_sub):
-                    if prob[i, 1] > self.threshold:
-                        self.masks[coords_sub[i]] = self.seg_model(image[None, :])['out'][0,:,:,:].cpu().detach().numpy() # Save the mask into dict with cord as key
-                        self.write_seg_to_csv()
+                self.run_segmentation_proces(prob,images_sub,coords_sub)
             # If classification is positive, save coordinates x,y into database
 
             PV_bool = prob[:, 1] >= self.threshold
@@ -347,3 +339,10 @@ class TileProcessor(object):
                     writer.writerow([cord])
                     for line in mask[0]:
                         writer.writerow([line])
+
+    def run_segmentation_proces(self,prob,images_sub,coords_sub):
+        self.masks = {}
+        for i, image in enumerate(images_sub):
+            if prob[i, 1] > self.threshold:
+                self.masks[coords_sub[i]] = self.seg_model(image[None, :])['out'][0, :, :,:].cpu().detach().numpy()  # Save the mask into dict with cord as key
+                self.write_seg_to_csv()  # Writes the segmentatio to a .csv file

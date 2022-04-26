@@ -45,3 +45,8 @@
 "12.40782028312447,55.74266195331823,12.41740670936476,55.748057882953745,COMPLETE.png","(<class 'KeyboardInterrupt'>, KeyboardInterrupt(), <traceback object at 0x7fda49b32f80>)"
 "12.40782028312447,55.74266195331823,12.41740670936476,55.748057882953745,COMPLETE.png","(<class 'KeyboardInterrupt'>, KeyboardInterrupt(), <traceback object at 0x7f8f8ca5e8c0>)"
 "12.40782028312447,55.74266195331823,12.41740670936476,55.748057882953745,COMPLETE.png","(<class 'KeyboardInterrupt'>, KeyboardInterrupt(), <traceback object at 0x7fb6bc015f80>)"
+"12.40782028312447,55.74266195331823,12.41740670936476,55.748057882953745,COMPLETE.png","(<class 'TypeError'>, TypeError(""'bool' object is not callable""), <traceback object at 0x7fea6882c940>)"
+"12.417396771427407,55.7264741644117,12.426979222492756,55.73187009404721,COMPLETE.png","(<class 'TypeError'>, TypeError(""'bool' object is not callable""), <traceback object at 0x7fea571fc8c0>)"
+"12.41740670936476,55.74266195331823,12.42699313560505,55.748057882953745,COMPLETE.png","(<class 'TypeError'>, TypeError(""'bool' object is not callable""), <traceback object at 0x7fea571fc9c0>)"
+"12.407814320362059,55.7264741644117,12.417396771427407,55.73187009404721,COMPLETE.png","(<class 'KeyboardInterrupt'>, KeyboardInterrupt(), <traceback object at 0x7fea571fcd00>)"
+"12.40782028312447,55.74266195331823,12.41740670936476,55.748057882953745,COMPLETE.png","(<class 'KeyboardInterrupt'>, KeyboardInterrupt(), <traceback object at 0x7fb707ff2e80>)"
