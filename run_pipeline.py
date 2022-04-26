@@ -32,12 +32,11 @@ def main():
     run_tile_updater = False
 
     tile_coords_path = f"data/coords/Tile_coords_{municipality}.pickle"
-    geojson_path = conf.get('geojson_path', 'utils/deutschlandGeoJSON/2_bundeslaender/1_sehr_hoch.geo.json')
+    geojson_path = conf.get('geojson_path', "municipalities.geojson")
+                            #'utils/deutschlandGeoJSON/2_bundeslaender/1_sehr_hoch.geo.json')
     downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
     processed_path = conf.get('processed_path','logs/processing/Processed.csv')
 
-    #municipalities_list = List_of_muni()
-        #GLÆDER MIG TIL AT LAVE ET FORLOOP OVER ALLE OVENSTÅENDE^^
 
     # ------- GeoJsonHandler provides utility functions -------
 
@@ -54,7 +53,6 @@ def main():
 
         tileCreator.defineTileCoords()
 
-        #print('Pickle file now contains the following islands:', counter, '/', len(municipality_handler.polygon), 'for', municipality)
 
         print('Pickle file has been sucessfully created')
     # Tile_coords is a list of tuples. Each tuple specifies its respective tile by minx, miny, maxx, maxy.

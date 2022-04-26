@@ -9,6 +9,8 @@ run_tile_processor: 0
 
 run_tile_coords_updater: 0
 
+run_segmentation: True
+
 # -------- Pipeline Configuration --------
 # Classification threshold
 threshold: 0.5
@@ -26,7 +28,7 @@ tile_dir: data/tiles
 tile_coords_path: data/coords/Tile_coords_Bottrop_ringsted.pickle
 
 # Path to csv where PV locations are stored
-pv_db_path: data/pv_database/PVs_DK.csv      # DET HER SER FORKERT UD!!!!!!!!!!!!!CARLCARLCARL
+pv_db_path: data/pv_database/PVs_DK.csv
 pv_seg_path: data/Masks/masks.csv
 
 # Path to csv which lists all completely processed tiles
@@ -50,6 +52,3 @@ geojson_path: municipalities.geojson
 checkpoint_path: models/DeepSolar_openNRW_classification.tar
 
 seg_checkpoint_path: models/deeplabv3_weights.tar
-
-#---------Run Segmentation----------
-run_segmentation: True

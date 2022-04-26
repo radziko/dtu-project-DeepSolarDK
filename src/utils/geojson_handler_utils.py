@@ -45,8 +45,9 @@ class GeoJsonHandler(object):
         # It is a closed polygon
         # TODO add assert statement to verify that it is a closed polygon
 
-        [polygons.append(Polygon(eachpoly)) for eachpoly in polygons_tuple]     # Ensure we get list of all polygons
-                                                                                # We use Polygon() to get these
+        # Ensure we get list of all polygons
+        # We use Polygon() to get these
+        [polygons.append(Polygon(eachpoly)) for eachpoly in polygons_tuple]
 
         #___________Make multipolygons____________
         multipolygon = unary_union(polygons)

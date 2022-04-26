@@ -43,10 +43,11 @@ def definePolygon(muni):
 
 #print(definePolygon(muni = "Herlev"))
 
-
+# Open data
 with open('../../bbr_solar.csv', 'r') as f:
     d = pd.read_csv(f)
 
+# Get coords with solarpanels within muni's polygon
 new_shape = definePolygon(muni = muni)
 solarp_for_muni = []
 for (a,b) in zip(d['lat'],d['lon']):
@@ -54,6 +55,7 @@ for (a,b) in zip(d['lat'],d['lon']):
     if new_shape.intersects(LL):
         solarp_for_muni.append([b,a])
 
+# Write into csv-file
 import csv
 data = solarp_for_muni
 file = open('../../data/pv_database/muni_database.csv', 'w+', newline ='')
@@ -62,4 +64,3 @@ with file:
     write.writerow(['lon','lat'])
     write.writerows(data)
 print("There are", len(solarp_for_muni), "solar images in",  muni, '\n', "The data from BBR is saved in ¨muni_database.csv¨")
-print(solarp_for_muni)
