@@ -1,11 +1,10 @@
 import torch
 from torch import nn
-from torch.utils.data import DataLoader
+#from torch.utils.data import DataLoader
 from torchvision.transforms import ToTensor
 #from __future__ import print_function, division
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE" #Kan fjernes
-import torch
 import pandas as pd
 from skimage import io, transform
 import numpy as np
@@ -13,20 +12,8 @@ import matplotlib.pyplot as plt
 from torch.utils.data import Dataset, DataLoader
 import torchvision
 import torch.nn.functional as F
-import torch
 from torchvision import transforms, utils
 from torchvision.datasets import ImageFolder
-
-#class RandomDataset(Dataset):
-#    def __init__(self,X,y):
-#        self.X = X
-#        self.y = y
-#
-#    def __getitem__(self, idx):
-#        return self.X[idx],self.y[idx]
-#
-#    def __len__(self):
-#        return len(self.y)
 
 class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
@@ -48,16 +35,22 @@ class Trainer:
     #Takes data as a pytorch dataloader, the model, loss and optimizer
      self.model.train()
      for batch, (X,y) in enumerate(self.data):
-        #Use softmax to get preds
-        out = self.model(X).logits.to(self.device)
-        pred = F.softmax(out, dim = 1)
-        self.loss = self.loss_fn(pred, y.to(float))
+         yp = torch.zeros(len(y), 2)
+         for u in range(len(y)):
+             if y[u] == 1:
+                 yp[u, :] = torch.tensor([0, 1])
+             if y[u] == 0:
+                 yp[u, :] = torch.tensor([1, 0])
+                 #Use softmax to get preds
+         out = self.model(X).logits.to(self.device)
+         pred = F.softmax(out, dim = 1)
+         self.loss = self.loss_fn(pred, yp.to(float))
 
-        #Back prop
-        self.optimizer.zero_grad()
-        self.loss.backward()
-        self.optimizer.step()
-        print(f'batch: {batch}')
+         #Back prop
+         self.optimizer.zero_grad()
+         self.loss.backward()
+         self.optimizer.step()
+         print(f'batch: {batch}')
 
     def run_training(self,epochs):
         #import tqdm
@@ -73,8 +66,7 @@ class Trainer:
         torch.save(self.model.state_dict(), path)
         print(f'Saved PyTorch Model State to{self.savepath}')
 
-def find_data(rootpath, batch_size, shuffle):
-    #images_sub = [torch.unsqueeze(trans(Image.fromarray(image)), 0) for image in images_sub]
+def find_data(rootpath, batch_size, Shuffle = False):
 
     trans = transforms.Compose([
         transforms.Resize(299),
@@ -84,11 +76,11 @@ def find_data(rootpath, batch_size, shuffle):
 
     dataset = ImageFolder(root=rootpath,transform=trans)
 
-    data_loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle = shuffle)
+    data_loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle = Shuffle)
 
     return data_loader
-    #return X, y = next(iter(data_loader))
 
+    #return X, y = next(iter(data_loader))
 
 if __name__ == '__main__':
     from src.pipeline_components.tile_processor import TileProcessor
@@ -118,22 +110,18 @@ if __name__ == '__main__':
     municipality_handler = GeoJsonHandler(geojson_path, municipality)  # HER er ændret
 
 
-    #Træning
-    batch_size = 16
-    epochs = 2
+    #Train model on a dataset from "root" location.
+    batch_size = 10
+    epochs = 1
     TileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
-    # Create a random dataset
-    #data = torch.rand(1000,3,299,299) #model tager input shape: [batch,3,299,299]
-    #labels = torch.randint(low = 0, high = 2, size = (100,2))
-    #train_data = RandomDataset(data,labels)
+    root = "data/datatest/" #Kun et testset for at se om programmet virker
 
-    root = "data/datatest/"
-
-    #Make the data a dataloader to use for training
-    #train_dataloader = DataLoader(train_data, batch_size = batch_size, shuffle = True)
-
-    train_dataloader = find_data(root, batch_size = batch_size, shuffle = True)
+    train_dataloader = find_data(root, batch_size = batch_size, Shuffle = True)
     trainer = Trainer(train_dataloader,TileProcessor)
 
     trainer.run_training(epochs)
+    trainer.save_params()
+
+    #To check how our new model weights looks, run the following code in a debug console:
+    #modelherlev = torch.load("models/HerlevWeights.pth.tar", map_location=torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu"))
