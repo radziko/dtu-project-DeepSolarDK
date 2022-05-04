@@ -101,8 +101,8 @@ def main():
 
     if run_training:
         # Parameters placed in config.yml?????
-        batch_size = 12
-        epochs = 1
+        batch_size = 1000
+        epochs = 10
 
         tileProcessor = TileProcessor(configuration=conf, polygon=municipality_handler.polygon)
 

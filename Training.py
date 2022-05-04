@@ -25,8 +25,8 @@ class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
     call Trainer.run_training(epochs) to display bar set bar = True"""
 
-    def __init__(self,datatrain, dataval,TileProcessor,optimizer = torch.optim.Adam, weights = torch.tensor([0.5, 0.5])):
-        self.data_train, self.data_val = datatrain, dataval #Pytorch dataloader
+    def __init__(self,TileProcessor, rootpath, batch_size, optimizer = torch.optim.Adam, weights = torch.tensor([0.5, 0.5])):
+        #self.data_train, self.data_val = datatrain, dataval #Pytorch dataloader
         self.TileProcessor = TileProcessor #Give the model.
         self.model = self.TileProcessor.model
         self.parameters = self.model.parameters
@@ -37,8 +37,11 @@ class Trainer:
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.savepath = "models/"
         self.running_loss = []
+        self.rootpath = rootpath
+        self.batch_size = batch_size
 
     def train(self):
+         self.data_train, self.data_val = find_data(self.rootpath, self.batch_size, Shuffle = False)
          #Takes data as a pytorch dataloader, the model, loss and optimizer
          self.model.train()
          for batch, (X,y) in enumerate(self.data_train):
@@ -104,13 +107,14 @@ class Trainer:
 # Load images and splits them into train and validation, and turns them into dataloaders
 def find_data(rootpath, batch_size, Shuffle = False):
     train_size = 0.8 # Defines the procentage of our train split.
-
     trans = transforms.Compose([
         transforms.Resize(299),
         transforms.ToTensor(),
         transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
         transforms.RandomHorizontalFlip(p=0.5),
-        transforms.RandomVerticalFlip(p=0.5)
+        transforms.RandomVerticalFlip(p=0.5),
+        # Choosing saturation value uniformly in the range 0-1:
+        transforms.ColorJitter(saturation=(0.1, 1.9))  # brightness=0, contrast=0, saturation=(0,2), hue=0
         #transforms.RandomRotation(degrees=90)
         #transforms.functional.adjust_saturation(saturation_factor=4)
     ])
@@ -120,7 +124,7 @@ def find_data(rootpath, batch_size, Shuffle = False):
 
     train_data = DataLoader(train_data, batch_size=batch_size, shuffle = Shuffle)
     val_data = DataLoader(val_data, batch_size=batch_size, shuffle=Shuffle)
-
+    print("New dataloader")
     return train_data, val_data
 
 
@@ -150,13 +154,13 @@ if __name__ == '__main__':
 
     #Train model on a dataset from "root" location.
     batch_size = 10
-    epochs = 1
+    epochs = 3
     tileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
     root = "data/datatest/" #Kun et testset for at se om programmet virker
 
-    training, validation = find_data(root, batch_size = batch_size, Shuffle = True)
-    trainer = Trainer(training, validation,tileProcessor)
+    #training, validation = find_data(root, batch_size = batch_size, Shuffle = True)
+    trainer = Trainer(tileProcessor, rootpath=root, batch_size=batch_size)
 
     trainer.run_training(epochs)
     trainer.save_params()

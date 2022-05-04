@@ -9,7 +9,7 @@ run_tile_processor: 0
 
 run_tile_coords_updater: 0
 
-run_segmentation: True
+run_segmentation: False
 
 # -------- Pipeline Configuration --------
 # Classification threshold
