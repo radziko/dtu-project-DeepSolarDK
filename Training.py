@@ -4,7 +4,7 @@ from torch import nn
 from torchvision.transforms import ToTensor
 #from __future__ import print_function, division
 import os
-os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE" #Kan fjernes
+os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE" ## Kan fjernes, men programmet virker kun for mig hvis denne er tændt og er placeret lige præcis her..
 import pandas as pd
 from skimage import io, transform
 import numpy as np
@@ -50,7 +50,7 @@ class Trainer:
                      yp[u, :] = torch.tensor([1, 0])
 
              #Use softmax to get preds
-             out,aux = self.model(X).to(self.device) #.logits.to(self.device)
+             out,aux = self.model(X)
              pred,predaux = F.softmax(out, dim = 1),F.softmax(aux,dim = 1)
              loss1,loss2 = self.loss_fn(pred, yp.to(float)), self.loss_fn(predaux, yp.to(float))
              self.loss = loss1+0.4*loss2 #vægtet loss mellem aux og main clasifier.
@@ -59,10 +59,10 @@ class Trainer:
              self.optimizer.zero_grad()
              self.loss.backward()
              self.optimizer.step()
-             print(f'batch: {batch}')
+             print(f'Batch: {batch}')
 
          self.compute_val_error()
-         print(self.running_loss)
+         print(f'Average running loss: {self.running_loss}')
 
     def compute_val_error(self):
         self.model.eval()
@@ -71,41 +71,25 @@ class Trainer:
             logit = self.model(X_val).to(self.device)
             prob = F.softmax(logit, dim = 1)
             error = self.loss_fn(prob, y_val)
-            val_loss.append(error) # skal laves til integer
-            print(f'validation batch:{batch}')
+            val_loss.append(error.int()) # skal laves til integer
+            print(f'Validation batch:{batch}')
         self.running_loss.append(sum(val_loss) / (batch+1))
 
-        #running_loss += loss.item()
-        #if i % 1000 == 999:
-        #    last_loss = running_loss / 1000  # loss per batch
-        #    print('  batch {} loss: {}'.format(i + 1, last_loss))
-        #    tb_x = epoch_index * len(training_loader) + i + 1
-        #    tb_writer.add_scalar('Loss/train', last_loss, tb_x)
-        #    running_loss = 0.
-
     def run_training(self,epochs):
-        #import tqdm
         for t in range(epochs):
             self.train(lr = 0.001)
             print(f'epoch {t}')
-
         print("Trainning Done!")
-      #Save model params
 
-    #def train_val_dataset(self, val_split=0.20):
-    #    train_idx, val_idx = train_test_split(list(range(len(self.data.dataset))), test_size=val_split)
-    #    #datasets = {}
-    #    #datasets['train'] = Subset(self.data.dataset, train_idx)
-    #    #datasets['val'] = Subset(self.data.dataset, val_idx)
-    #    self.train_data = Subset(self.data.dataset, train_idx)
-    #    self.test_data = Subset(self.data.dataset, val_idx)
-
+    #Save model params
     def save_params(self):
-        path = os.path.join(self.savepath, 'HerlevWeights.pth.tar')
-        torch.save(self.model.state_dict(), path)
+        path = os.path.join(self.savepath, 'HerlevWeights.tar')
+        torch.save({'model_state_dict': self.model.state_dict()}, path)
         print(f'Saved PyTorch Model State to{self.savepath}')
 
+# Load images and splits them into train and validation, and turns them into dataloaders
 def find_data(rootpath, batch_size, Shuffle = False):
+    train_size = 0.8 # Defines the procentage of our train split.
 
     trans = transforms.Compose([
         transforms.Resize(299),
@@ -118,14 +102,15 @@ def find_data(rootpath, batch_size, Shuffle = False):
     ])
 
     dataset = ImageFolder(root=rootpath,transform=trans)
+    train_data, val_data = torch.utils.data.random_split(dataset, [int(train_size*len(dataset)), len(dataset)-int(train_size*len(dataset))])
 
-    train_data, val_data = torch.utils.data.random_split(dataset, [int(0.8*len(dataset)), len(dataset)-int(0.8*len(dataset))])
-
-    train_data = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle = Shuffle)
-    val_data = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=Shuffle)
+    train_data = DataLoader(train_data, batch_size=batch_size, shuffle = Shuffle)
+    val_data = DataLoader(val_data, batch_size=batch_size, shuffle=Shuffle)
 
     return train_data, val_data
 
+
+# Soon to be deleted, since we will run training through run_pipeline
 if __name__ == '__main__':
     # ------- Read configuration -------
 
@@ -135,7 +120,6 @@ if __name__ == '__main__':
         conf = yaml.load(f, Loader=yaml.FullLoader)
 
     run_tile_processor = False
-
 
     tile_coords_path = conf.get('tile_coords_path', 'data/coords/TileCoords.pickle')
     geojson_path = conf.get('geojson_path', "municipalities.geojson")
@@ -153,15 +137,22 @@ if __name__ == '__main__':
     #Train model on a dataset from "root" location.
     batch_size = 10
     epochs = 1
-    TileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
+    tileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
     root = "data/datatest/" #Kun et testset for at se om programmet virker
 
     training, validation = find_data(root, batch_size = batch_size, Shuffle = True)
-    trainer = Trainer(training, validation,TileProcessor)
+    trainer = Trainer(training, validation,tileProcessor)
 
     trainer.run_training(epochs)
     trainer.save_params()
+
+    #Til at sammenligne weights på herlev og pipeline
+    #modelhvor = "models/HerlevWeights.tar"
+    #modelhvor2 = "models/DeepSolar_openNRW_classification.tar"
+    #check = torch.load(modelhvor, map_location=torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu"))
+    #check2 = torch.load(modelhvor, map_location=torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu"))
+
 
     #To check how our new model weights looks, run the following code in a debug console:
     #modelherlev = torch.load("models/HerlevWeights.pth.tar", map_location=torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu"))

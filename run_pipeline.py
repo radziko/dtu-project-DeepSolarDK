@@ -100,13 +100,16 @@ def main():
         updater.update()
 
     if run_training:
-        Tileprocessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
-        batch_size = 16
-        epochs = 2
-        
-        #Vi skal have dannet et datasæt af vores træning
-        train_dataloader = find_data
-        trainer = Trainer(train_dataloader, TileProcessor)
+        # Parameters placed in config.yml?????
+        batch_size = 12
+        epochs = 1
+
+        tileProcessor = TileProcessor(configuration=conf, polygon=municipality_handler.polygon)
+
+        root = "data/datatest/"  # Only a subset of our dataset. To train on the entire data, use root = "data/roots/"
+
+        training, validation = find_data(root, batch_size=batch_size, Shuffle=True)
+        trainer = Trainer(training, validation, tileProcessor)
 
         trainer.run_training(epochs)
         trainer.save_params()

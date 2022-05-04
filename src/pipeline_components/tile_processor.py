@@ -181,6 +181,7 @@ class TileProcessor(object):
             for i in range(k):
 
                 print("i: ", i, "k:", k)
+                print("Negative", "Positive")
 
                 images_sub = images[self.batch_size*i:self.batch_size*(i+1)]
                 coords_sub = coords[self.batch_size*i:self.batch_size*(i+1)]
