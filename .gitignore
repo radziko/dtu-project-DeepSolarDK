@@ -135,3 +135,5 @@ data/splittiles/
 .DS_Store
 data/roots
 data/datatest
+data/testdata
+data/splittiles_labeled

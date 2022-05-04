@@ -24,16 +24,16 @@ def main():
 
     config_file = 'config.yml'
 
-    municipality = 'Herlev'
+    municipality = 'Gentofte'
 
     with open(config_file, 'rb') as f:
 
         conf = yaml.load(f, Loader=yaml.FullLoader)
 
-    run_tile_creator = False
+    run_tile_creator = True
     run_tile_downloader = False
     run_tile_processor = True
-    run_tile_updater = False
+    run_tile_updater = True
     run_training = False
 
     tile_coords_path = f"data/coords/Tile_coords_{municipality}.pickle"

@@ -25,47 +25,52 @@ class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
     call Trainer.run_training(epochs) to display bar set bar = True"""
 
-    def __init__(self,TileProcessor, rootpath, batch_size, optimizer = torch.optim.Adam, weights = torch.tensor([0.5, 0.5])):
+    def __init__(self,TileProcessor, rootpath, batch_size, optimizer = torch.optim.Adam, weights = torch.tensor([0.1, 0.9])):
         #self.data_train, self.data_val = datatrain, dataval #Pytorch dataloader
         self.TileProcessor = TileProcessor #Give the model.
-        self.model = self.TileProcessor.model
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.model = self.TileProcessor.model.to(self.device)
         self.parameters = self.model.parameters
         self.optimizer = optimizer(params = self.parameters(), lr = 1e-3)
         self.loss = 0
         self.weights = weights
-        self.loss_fn = nn.CrossEntropyLoss(weight = self.weights)  # Definer med class imbalance weights
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.loss_fn = nn.CrossEntropyLoss(weight = self.weights).to(self.device)  # Definer med class imbalance weights
         self.savepath = "models/"
         self.running_loss = []
         self.running_acc = [] 
         self.rootpath = rootpath
         self.batch_size = batch_size
 
+
     def train(self):
          self.data_train, self.data_val = find_data(self.rootpath, self.batch_size, Shuffle = False)
          #Takes data as a pytorch dataloader, the model, loss and optimizer
          self.model.train()
-         for batch, (X,y) in enumerate(self.data_train):
+         for batch, (X, y) in enumerate(self.data_train):
+             X = X.to(self.device)
+             y = y.to(self.device)
+
              #Catching errors for batching.
              try:
-                yp = torch.zeros(len(y), 2)
-                for u in range(len(y)):
-                    if y[u] == 1:
-                        yp[u, :] = torch.tensor([0, 1])
-                    if y[u] == 0:
-                        yp[u, :] = torch.tensor([1, 0])
+                 yp = torch.zeros(len(y), 2).to(self.device)
+                 for u in range(len(y)):
+                     if y[u] == 1:
+                         yp[u, :] = torch.tensor([0, 1], dtype=torch.float64).to(self.device)
+                     if y[u] == 0:
+                         yp[u, :] = torch.tensor([1, 0], dtype=torch.float64).to(self.device)
+                 #yp = yp.to(self.device)
 
-                #Use softmax to get preds
-                out,aux = self.model(X)
-                pred,predaux = F.softmax(out, dim = 1), F.softmax(aux,dim = 1)
-                loss1,loss2 = self.loss_fn(pred, yp.to(float)), self.loss_fn(predaux, yp.to(float))
-                self.loss = loss1+0.4*loss2 #vægtet loss mellem aux og main clasifier.
+                 #Use softmax to get preds
+                 out, aux = self.model(X)
+                 pred,predaux = F.softmax(out, dim = 1), F.softmax(aux,dim = 1)
+                 loss1,loss2 = self.loss_fn(pred, yp), self.loss_fn(predaux, yp)
+                 self.loss = loss1+0.4*loss2 #vægtet loss mellem aux og main clasifier.
 
-                #Back prop
-                self.optimizer.zero_grad()
-                self.loss.backward()
-                self.optimizer.step()
-                print(f'Batch: {batch+1}')
+                 #Back prop
+                 self.optimizer.zero_grad()
+                 self.loss.backward()
+                 self.optimizer.step()
+                 print(f'Batch: {batch+1}')
 
              except:
                 #Senere skriver vi til csv fil
@@ -73,13 +78,14 @@ class Trainer:
                 print(e)
 
         #Catch errors for val_error
-         try:
-             self.compute_val_error()
-             print(f'Average running loss: {self.running_loss}')
+         #try:
+         self.compute_val_error()
+         print(f'Average running loss: {self.running_loss}')
+         print(f'Current Acc.: {self.running_acc}')
 
-         except:
-             e = sys.exc_info()
-             print(e)
+         # except:
+         #     e = sys.exc_info()
+         #     print(e)
 
     def compute_val_error(self):
         self.model.eval()
@@ -87,6 +93,17 @@ class Trainer:
         accuracy = []
         with torch.no_grad():
             for batch, (X_val, y_val) in enumerate(self.data_val):
+                X_val = X_val.to(self.device)
+                y_val = y_val.to(self.device)
+
+                #onehot encoding again
+                yp_val = torch.zeros(len(y_val), 2).to(self.device)
+                for u in range(len(y_val)):
+                    if y_val[u] == 1:
+                        yp_val[u, :] = torch.tensor([0, 1], dtype=torch.float64).to(self.device)
+                    if y_val[u] == 0:
+                        yp_val[u, :] = torch.tensor([1, 0], dtype=torch.float64).to(self.device)
+
                 # Loss
                 logit = self.model(X_val).to(self.device)
                 prob = F.softmax(logit, dim=1)
@@ -96,15 +113,15 @@ class Trainer:
 
                 # Accuracy
                 preds = torch.round(prob)
-                accuracy.append(sum(preds == y_val) / len(y_val))
+                accuracy.append(sum(preds[:,0] == yp_val[:,0]) / len(yp_val))
 
             self.running_acc.append(sum(accuracy) / (batch + 1))  # compute accuracy.
             self.running_loss.append(sum(val_loss) / (batch + 1))
 
     def run_training(self,epochs):
         for t in range(epochs):
+            print(f'epoch {t + 1}')
             self.train()
-            print(f'epoch {t+1}')
         print("Trainning Done!")
 
     #Save model params
@@ -162,11 +179,11 @@ if __name__ == '__main__':
 
 
     #Train model on a dataset from "root" location.
-    batch_size = 10
+    batch_size = 32
     epochs = 3
     tileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
-    root = "data/datatest/" #Kun et testset for at se om programmet virker
+    root = "data/splittiles_labeled/" #Kun et testset for at se om programmet virker
 
     #training, validation = find_data(root, batch_size = batch_size, Shuffle = True)
     trainer = Trainer(tileProcessor, rootpath=root, batch_size=batch_size)
