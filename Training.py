@@ -3,7 +3,7 @@ from torch import nn
 #from torch.utils.data import DataLoader
 from torchvision.transforms import ToTensor
 #from __future__ import print_function, division
-import os
+import os,sys
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE" ## Kan fjernes, men programmet virker kun for mig hvis denne er tændt og er placeret lige præcis her..
 import pandas as pd
 from skimage import io, transform
@@ -30,55 +30,69 @@ class Trainer:
         self.TileProcessor = TileProcessor #Give the model.
         self.model = self.TileProcessor.model
         self.parameters = self.model.parameters
-        self.optimizer = optimizer(self.parameters())
+        self.optimizer = optimizer(params = self.parameters(), lr = 1e-3)
         self.loss = 0
         self.weights = weights
-        self.loss_fn = nn.CrossEntropyLoss(weight=self.weights)  # Definer med class imbalance weights
+        self.loss_fn = nn.CrossEntropyLoss(weight = self.weights)  # Definer med class imbalance weights
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.savepath = "models/"
         self.running_loss = []
 
-    def train(self,lr):
+    def train(self):
          #Takes data as a pytorch dataloader, the model, loss and optimizer
          self.model.train()
          for batch, (X,y) in enumerate(self.data_train):
-             yp = torch.zeros(len(y), 2)
-             for u in range(len(y)):
-                 if y[u] == 1:
-                     yp[u, :] = torch.tensor([0, 1])
-                 if y[u] == 0:
-                     yp[u, :] = torch.tensor([1, 0])
+             #Catching errors for batching.
+             try:
+                yp = torch.zeros(len(y), 2)
+                for u in range(len(y)):
+                    if y[u] == 1:
+                        yp[u, :] = torch.tensor([0, 1])
+                    if y[u] == 0:
+                        yp[u, :] = torch.tensor([1, 0])
 
-             #Use softmax to get preds
-             out,aux = self.model(X)
-             pred,predaux = F.softmax(out, dim = 1),F.softmax(aux,dim = 1)
-             loss1,loss2 = self.loss_fn(pred, yp.to(float)), self.loss_fn(predaux, yp.to(float))
-             self.loss = loss1+0.4*loss2 #vægtet loss mellem aux og main clasifier.
+                #Use softmax to get preds
+                out,aux = self.model(X)
+                pred,predaux = F.softmax(out, dim = 1), F.softmax(aux,dim = 1)
+                loss1,loss2 = self.loss_fn(pred, yp.to(float)), self.loss_fn(predaux, yp.to(float))
+                self.loss = loss1+0.4*loss2 #vægtet loss mellem aux og main clasifier.
 
-             #Back prop
-             self.optimizer.zero_grad()
-             self.loss.backward()
-             self.optimizer.step()
-             print(f'Batch: {batch}')
+                #Back prop
+                self.optimizer.zero_grad()
+                self.loss.backward()
+                self.optimizer.step()
+                print(f'Batch: {batch+1}')
 
-         self.compute_val_error()
-         print(f'Average running loss: {self.running_loss}')
+             except:
+                #Senere skriver vi til csv fil
+                e = sys.exc_info()
+                print(e)
+
+        #Catch errors for val_error
+         try:
+             self.compute_val_error()
+             print(f'Average running loss: {self.running_loss}')
+
+         except:
+             e = sys.exc_info()
+             print(e)
 
     def compute_val_error(self):
         self.model.eval()
         val_loss = []
-        for batch, (X_val, y_val) in enumerate(self.data_val):
-            logit = self.model(X_val).to(self.device)
-            prob = F.softmax(logit, dim = 1)
-            error = self.loss_fn(prob, y_val)
-            val_loss.append(error.int()) # skal laves til integer
-            print(f'Validation batch:{batch}')
-        self.running_loss.append(sum(val_loss) / (batch+1))
+        with torch.no_grad():
+            for batch, (X_val, y_val) in enumerate(self.data_val):
+                logit = self.model(X_val).to(self.device)
+                prob = F.softmax(logit, dim = 1)
+                error = self.loss_fn(prob, y_val)
+                val_loss.append(error) # skal laves til integer
+                print(f'Validation batch:{batch+1}')
+            self.running_loss.append(sum(val_loss) / (batch+1))
 
     def run_training(self,epochs):
         for t in range(epochs):
-            self.train(lr = 0.001)
-            print(f'epoch {t}')
+            self.train()
+            print(f'epoch {t+1}')
         print("Trainning Done!")
 
     #Save model params
