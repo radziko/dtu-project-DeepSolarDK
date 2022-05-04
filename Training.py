@@ -37,6 +37,7 @@ class Trainer:
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.savepath = "models/"
         self.running_loss = []
+        self.running_acc = [] 
         self.rootpath = rootpath
         self.batch_size = batch_size
 
@@ -83,14 +84,22 @@ class Trainer:
     def compute_val_error(self):
         self.model.eval()
         val_loss = []
+        accuracy = []
         with torch.no_grad():
             for batch, (X_val, y_val) in enumerate(self.data_val):
+                # Loss
                 logit = self.model(X_val).to(self.device)
-                prob = F.softmax(logit, dim = 1)
+                prob = F.softmax(logit, dim=1)
                 error = self.loss_fn(prob, y_val)
-                val_loss.append(error) # skal laves til integer
-                print(f'Validation batch:{batch+1}')
-            self.running_loss.append(sum(val_loss) / (batch+1))
+                val_loss.append(error)  # skal laves til integer
+                print(f'Validation batch:{batch + 1}')
+
+                # Accuracy
+                preds = torch.round(prob)
+                accuracy.append(sum(preds == y_val) / len(y_val))
+
+            self.running_acc.append(sum(accuracy) / (batch + 1))  # compute accuracy.
+            self.running_loss.append(sum(val_loss) / (batch + 1))
 
     def run_training(self,epochs):
         for t in range(epochs):
