@@ -50,9 +50,10 @@ class Trainer:
                      yp[u, :] = torch.tensor([1, 0])
 
              #Use softmax to get preds
-             out = self.model(X).logits.to(self.device)
-             pred = F.softmax(out, dim = 1)
-             self.loss = self.loss_fn(pred, yp.to(float))
+             out,aux = self.model(X).to(self.device) #.logits.to(self.device)
+             pred,predaux = F.softmax(out, dim = 1),F.softmax(aux,dim = 1)
+             loss1,loss2 = self.loss_fn(pred, yp.to(float)), self.loss_fn(predaux, yp.to(float))
+             self.loss = loss1+0.4*loss2 #vægtet loss mellem aux og main clasifier.
 
              #Back prop
              self.optimizer.zero_grad()
