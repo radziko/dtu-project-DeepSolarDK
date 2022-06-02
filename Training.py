@@ -25,8 +25,9 @@ class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
     call Trainer.run_training(epochs) to display bar set bar = True"""
 
-    def __init__(self,TileProcessor, rootpath, batch_size, optimizer = torch.optim.Adam, weights = torch.tensor([0.1, 0.9])):
+    def __init__(self,TileProcessor, rootpath, valpath, batch_size, optimizer = torch.optim.Adam, weights = torch.tensor([1, 5],dtype=torch.float)):
         #self.data_train, self.data_val = datatrain, dataval #Pytorch dataloader
+        self.data_val = find_val(rootpath, batch_size)
         self.TileProcessor = TileProcessor #Give the model.
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.model = self.TileProcessor.model.to(self.device)
@@ -34,17 +35,19 @@ class Trainer:
         self.optimizer = optimizer(params = self.parameters(), lr = 1e-3)
         self.loss = 0
         self.weights = weights
-        self.loss_fn = nn.CrossEntropyLoss(weight = self.weights).to(self.device)  # Definer med class imbalance weights
+        self.loss_fn = nn.CrossEntropyLoss(weight = self.weights,label_smoothing=0.15).to(self.device)  # Definer med class imbalance weights
         self.savepath = "models/"
         self.running_loss = []
         self.running_acc = [] 
         self.rootpath = rootpath
+        self.validation = valpath
         self.batch_size = batch_size
 
 
     def train(self):
-         self.data_train, self.data_val = find_data(self.rootpath, self.batch_size, Shuffle = False)
+         self.data_train = find_data(self.rootpath, self.batch_size, Shuffle = False)
          #Takes data as a pytorch dataloader, the model, loss and optimizer
+         #self.data_train = DataLoader(self.train_data, batch_size=batch_size, shuffle = Shuffle)
          self.model.train()
          for batch, (X, y) in enumerate(self.data_train):
              X = X.to(self.device)
@@ -83,9 +86,6 @@ class Trainer:
          print(f'Average running loss: {self.running_loss}')
          print(f'Current Acc.: {self.running_acc}')
 
-         # except:
-         #     e = sys.exc_info()
-         #     print(e)
 
     def compute_val_error(self):
         self.model.eval()
@@ -110,15 +110,18 @@ class Trainer:
                 error = self.loss_fn(prob, y_val)
                 val_loss.append(error)  # skal laves til integer
                 print(f'Validation batch:{batch + 1}')
+                print("Negative:","Positive:")
 
                 # Accuracy
                 preds = torch.round(prob)
+                print(preds, y_val)
                 accuracy.append(sum(preds[:,0] == yp_val[:,0]) / len(yp_val))
 
             self.running_acc.append(sum(accuracy) / (batch + 1))  # compute accuracy.
             self.running_loss.append(sum(val_loss) / (batch + 1))
 
     def run_training(self,epochs):
+        self.data_val = find_val(self.validation, self.batch_size, Shuffle=False)
         for t in range(epochs):
             print(f'epoch {t + 1}')
             self.train()
@@ -145,13 +148,29 @@ def find_data(rootpath, batch_size, Shuffle = False):
         #transforms.functional.adjust_saturation(saturation_factor=4)
     ])
 
-    dataset = ImageFolder(root=rootpath,transform=trans)
-    train_data, val_data = torch.utils.data.random_split(dataset, [int(train_size*len(dataset)), len(dataset)-int(train_size*len(dataset))])
+    train_data = ImageFolder(root=rootpath,transform=trans)
+
+    #train_data, _ = torch.utils.data.random_split(dataset, [int(train_size*len(dataset)), len(dataset)-int(train_size*len(dataset))])
 
     train_data = DataLoader(train_data, batch_size=batch_size, shuffle = Shuffle)
-    val_data = DataLoader(val_data, batch_size=batch_size, shuffle=Shuffle)
-    print("New dataloader")
-    return train_data, val_data
+
+    print("New dataloader", train_data)
+    return train_data
+
+def find_val(validation, batch_size, Shuffle = False):
+    train_size = 0.8  # Defines the procentage of our train split.
+    trans = transforms.Compose([
+        transforms.Resize(299),
+        transforms.ToTensor(),
+        transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
+    ])
+
+    dataset = ImageFolder(root=validation, transform=trans)
+
+    #train_data = DataLoader(train_data, batch_size=batch_size, shuffle = Shuffle)
+    val_data = DataLoader(dataset, batch_size=batch_size, shuffle=Shuffle)
+
+    return val_data
 
 
 # Soon to be deleted, since we will run training through run_pipeline
@@ -179,17 +198,18 @@ if __name__ == '__main__':
 
 
     #Train model on a dataset from "root" location.
-    batch_size = 32
-    epochs = 3
+    batch_size = 10
+    epochs = 1
     tileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
-    root = "data/splittiles_labeled/" #Kun et testset for at se om programmet virker
+    root = "data/dataset/" #Kun et testset for at se om programmet virker
+    valset = "data/dataset"
 
     #training, validation = find_data(root, batch_size = batch_size, Shuffle = True)
-    trainer = Trainer(tileProcessor, rootpath=root, batch_size=batch_size)
+    trainer = Trainer(tileProcessor, rootpath=root, valpath = valset, batch_size=batch_size)
 
     trainer.run_training(epochs)
-    trainer.save_params()
+    #trainer.save_params()
 
     #Til at sammenligne weights på herlev og pipeline
     #modelhvor = "models/HerlevWeights.tar"
