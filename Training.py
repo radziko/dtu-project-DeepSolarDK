@@ -1,25 +1,16 @@
 import torch
 from torch import nn
-#from torch.utils.data import DataLoader
-from torchvision.transforms import ToTensor
-#from __future__ import print_function, division
 import os,sys
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE" ## Kan fjernes, men programmet virker kun for mig hvis denne er tændt og er placeret lige præcis her..
-import pandas as pd
-from skimage import io, transform
-import numpy as np
-import matplotlib.pyplot as plt
 from torch.utils.data import Dataset, DataLoader
-import torchvision
 import torch.nn.functional as F
 from torchvision import transforms, utils
 from torchvision.datasets import ImageFolder
 from src.pipeline_components.tile_processor import TileProcessor
 from src.utils.geojson_handler_utils import GeoJsonHandler
 import yaml
-from torch.utils.data import Subset
-from sklearn.model_selection import train_test_split
-from torchvision.transforms import Compose, Resize
+from torchmetrics import ConfusionMatrix
+
 
 class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
@@ -38,7 +29,8 @@ class Trainer:
         self.loss_fn = nn.CrossEntropyLoss(weight = self.weights,label_smoothing=0.15).to(self.device)  # Definer med class imbalance weights
         self.savepath = "models/"
         self.running_loss = []
-        self.running_acc = [] 
+        self.running_acc = []
+        self.confusion_matrices = {}
         self.rootpath = rootpath
         self.validation = valpath
         self.batch_size = batch_size
@@ -55,31 +47,26 @@ class Trainer:
 
              #Catching errors for batching.
              try:
-                 yp = torch.zeros(len(y), 2).to(self.device)
-                 for u in range(len(y)):
-                     if y[u] == 1:
-                         yp[u, :] = torch.tensor([0, 1], dtype=torch.float64).to(self.device)
-                     if y[u] == 0:
-                         yp[u, :] = torch.tensor([1, 0], dtype=torch.float64).to(self.device)
-                 #yp = yp.to(self.device)
+                yp = self.one_hot_encode(y)
 
-                 #Use softmax to get preds
-                 out, aux = self.model(X)
-                 pred,predaux = F.softmax(out, dim = 1), F.softmax(aux,dim = 1)
-                 loss1,loss2 = self.loss_fn(pred, yp), self.loss_fn(predaux, yp)
-                 self.loss = loss1+0.4*loss2 #vægtet loss mellem aux og main clasifier.
+                #Use softmax to get preds
+                out, aux = self.model(X)
+                pred,predaux = F.softmax(out, dim = 1), F.softmax(aux,dim = 1)
+                loss1,loss2 = self.loss_fn(pred, yp), self.loss_fn(predaux, yp)
+                self.loss = loss1+0.4*loss2 #vægtet loss mellem aux og main clasifier.
 
-                 #Back prop
-                 self.optimizer.zero_grad()
-                 self.loss.backward()
-                 self.optimizer.step()
-                 print(f'Batch: {batch+1}')
+                #Back prop
+                self.optimizer.zero_grad()
+                self.loss.backward()
+                self.optimizer.step()
+                print(f'Batch: {batch+1}')
 
              except:
                 #Senere skriver vi til csv fil
                 e = sys.exc_info()
                 print(e)
 
+             self.confusion_matrix(pred,yp)
         #Catch errors for val_error
          #try:
          self.compute_val_error()
@@ -96,13 +83,8 @@ class Trainer:
                 X_val = X_val.to(self.device)
                 y_val = y_val.to(self.device)
 
-                #onehot encoding again
-                yp_val = torch.zeros(len(y_val), 2).to(self.device)
-                for u in range(len(y_val)):
-                    if y_val[u] == 1:
-                        yp_val[u, :] = torch.tensor([0, 1], dtype=torch.float64).to(self.device)
-                    if y_val[u] == 0:
-                        yp_val[u, :] = torch.tensor([1, 0], dtype=torch.float64).to(self.device)
+                #onehot encoding
+                yp_val = self.one_hot_encode(y_val)
 
                 # Loss
                 logit = self.model(X_val).to(self.device)
@@ -114,6 +96,8 @@ class Trainer:
 
                 # Accuracy
                 preds = torch.round(prob)
+                self.confusion_matrix(preds,y_val)
+
                 print(preds, y_val)
                 accuracy.append(sum(preds[:,0] == yp_val[:,0]) / len(yp_val))
 
@@ -121,17 +105,46 @@ class Trainer:
             self.running_loss.append(sum(val_loss) / (batch + 1))
 
     def run_training(self,epochs):
+        """Kalder trænings loopet i X-antal epochs"""
         self.data_val = find_val(self.validation, self.batch_size, Shuffle=False)
         for t in range(epochs):
+            self.epoch_number = t
             print(f'epoch {t + 1}')
             self.train()
         print("Trainning Done!")
 
     #Save model params
     def save_params(self):
+        """ Gemmer parametre fra model til den initialiserede savepath"""
+
         path = os.path.join(self.savepath, 'HerlevWeights.tar')
         torch.save({'model_state_dict': self.model.state_dict()}, path)
         print(f'Saved PyTorch Model State to{self.savepath}')
+
+    def one_hot_encode(self,y_val):
+        """ One hot encoder binære labels, og returner en tensor med de encodede labels"""
+        yp_val = torch.zeros(len(y_val), 2).to(self.device)
+        for u in range(len(y_val)):
+            if y_val[u] == 1:
+                yp_val[u, :] = torch.tensor([0, 1], dtype=torch.float64).to(self.device)
+            if y_val[u] == 0:
+                yp_val[u, :] = torch.tensor([1, 0], dtype=torch.float64).to(self.device)
+        return yp_val
+
+    def confusion_matrix(self,prediction,ground_truth):
+        """ Laver confusion matrix, fra predictions og en ground truth og printer til consol"""
+
+        if self.epoch_number not in self.confusion_matrices.keys():
+            self.confusion_matrices[self.epoch_number] = torch.zeros(2,2)
+
+        # Round predictions and change type to int
+        prediction,ground_truth = torch.round(prediction).to(torch.int), ground_truth.to(torch.int)
+
+        #Create confusion matric object, and call it.
+        confmat = ConfusionMatrix(num_classes = 2, multilabel=False)
+        cf = confmat(prediction, ground_truth)
+        self.confusion_matrices[self.epoch_number] += cf #Increment confusion matrix
+        print(cf)
 
 # Load images and splits them into train and validation, and turns them into dataloaders
 def find_data(rootpath, batch_size, Shuffle = False):
