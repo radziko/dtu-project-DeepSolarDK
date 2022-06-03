@@ -66,12 +66,13 @@ class Trainer:
                 e = sys.exc_info()
                 print(e)
 
-             self.confusion_matrix(pred,yp)
+             #self.confusion_matrix(pred,yp)
         #Catch errors for val_error
          #try:
          self.compute_val_error()
          print(f'Average running loss: {self.running_loss}')
          print(f'Current Acc.: {self.running_acc}')
+
 
 
     def compute_val_error(self):
@@ -121,6 +122,22 @@ class Trainer:
         torch.save({'model_state_dict': self.model.state_dict()}, path)
         print(f'Saved PyTorch Model State to{self.savepath}')
 
+    def confusion_matrix(self,prediction,ground_truth):
+        """ Laver confusion matrix, fra predictions og en ground truth og printer til consol"""
+
+        if self.epoch_number not in self.confusion_matrices.keys():
+            self.confusion_matrices[self.epoch_number] = torch.zeros(2,2)
+
+        # Round predictions and change type to int
+        prediction,ground_truth = torch.round(prediction).to(torch.int), ground_truth.to(torch.int)
+        prediction,ground_truth = self.decode(prediction).to(torch.int),self.decode(ground_truth).to(torch.int)
+
+        #Create confusion matric object, and call it.
+        confmat = ConfusionMatrix(num_classes = 2, multilabel=False)
+        cf = confmat(prediction, ground_truth).to(self.device)
+        self.confusion_matrices[self.epoch_number] += cf #Increment confusion matrix
+        print(cf)
+
     def one_hot_encode(self,y_val):
         """ One hot encoder binære labels, og returner en tensor med de encodede labels"""
         yp_val = torch.zeros(len(y_val), 2).to(self.device)
@@ -131,20 +148,16 @@ class Trainer:
                 yp_val[u, :] = torch.tensor([1, 0], dtype=torch.float64).to(self.device)
         return yp_val
 
-    def confusion_matrix(self,prediction,ground_truth):
-        """ Laver confusion matrix, fra predictions og en ground truth og printer til consol"""
+    def decode(self,labels):
+        yp_val = torch.zeros(len(labels)).to(self.device)
+        for u in range(len(labels)):
+            if labels[u,0] == 1:
+                yp_val[u] = 1
+            if labels[u,0] == 0:
+                yp_val[u] = 0
+        return yp_val
 
-        if self.epoch_number not in self.confusion_matrices.keys():
-            self.confusion_matrices[self.epoch_number] = torch.zeros(2,2)
 
-        # Round predictions and change type to int
-        prediction,ground_truth = torch.round(prediction).to(torch.int), ground_truth.to(torch.int)
-
-        #Create confusion matric object, and call it.
-        confmat = ConfusionMatrix(num_classes = 2, multilabel=False)
-        cf = confmat(prediction, ground_truth)
-        self.confusion_matrices[self.epoch_number] += cf #Increment confusion matrix
-        print(cf)
 
 # Load images and splits them into train and validation, and turns them into dataloaders
 def find_data(rootpath, batch_size, Shuffle = False):
