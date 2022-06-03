@@ -16,18 +16,26 @@ class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
     call Trainer.run_training(epochs) to display bar set bar = True"""
 
-    def __init__(self,TileProcessor, rootpath, valpath, batch_size, optimizer = torch.optim.Adam, weights = torch.tensor([1, 5],dtype=torch.float)):
+    def __init__(self,TileProcessor, rootpath, valpath, batch_size,lr,aux_weight,weight_decay,label_smooth,
+                 optimizer = torch.optim.Adam,weights = torch.tensor([1, 5],dtype=torch.float)):
         #self.data_train, self.data_val = datatrain, dataval #Pytorch dataloader
+
+        #Hyper params
+        self.lr,self.aux_weight,self.label_smooth,self.weight_decay = lr ,aux_weight,label_smooth,weight_decay
+
+        # Model,data og loss
         self.data_val = find_val(rootpath, batch_size)
         self.TileProcessor = TileProcessor #Give the model.
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.model = self.TileProcessor.model.to(self.device)
         self.parameters = self.model.parameters
-        self.optimizer = optimizer(params = self.parameters(), lr = 1e-3)
-        self.loss = 0
+        self.optimizer = optimizer(params = self.parameters(), lr = self.lr,weight_decay=self.weight_decay)
         self.weights = weights
-        self.loss_fn = nn.CrossEntropyLoss(weight = self.weights,label_smoothing=0.15).to(self.device)  # Definer med class imbalance weights
+        self.loss_fn = nn.CrossEntropyLoss(weight = self.weights,label_smoothing=self.label_smooth).to(self.device)  # Definer med class imbalance weights
         self.savepath = "models/"
+
+        #Running losses
+        self.loss = 0
         self.running_loss = []
         self.running_acc = []
         self.confusion_matrices = {}
@@ -53,7 +61,7 @@ class Trainer:
                 out, aux = self.model(X)
                 pred,predaux = F.softmax(out, dim = 1), F.softmax(aux,dim = 1)
                 loss1,loss2 = self.loss_fn(pred, yp), self.loss_fn(predaux, yp)
-                self.loss = loss1+0.4*loss2 #vægtet loss mellem aux og main clasifier.
+                self.loss = loss1+self.aux_weight*loss2 #vægtet loss mellem aux og main clasifier.
 
                 #Back prop
                 self.optimizer.zero_grad()
