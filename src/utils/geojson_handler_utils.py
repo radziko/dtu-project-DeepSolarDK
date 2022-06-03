@@ -4,7 +4,7 @@ from shapely.geometry import Point
 from shapely.geometry.polygon import Polygon
 import pickle
 import numpy as np
-
+import matplotlib.pyplot as plt
 from shapely.ops import unary_union
 
 
@@ -27,7 +27,7 @@ class GeoJsonHandler(object):
 
         polygons = []
         polygons_tuple = []
-        # Load geojson for all German states and select NRW
+        # Load geojson for all munis and select specific muni.
         for feature in self.data['features']:
 
             # Select the state of NRW
@@ -79,3 +79,18 @@ class GeoJsonHandler(object):
             Tile_coords = pickle.load(f)
 
         return Tile_coords
+
+    def plot_muni(self):
+        polygons = self.polygon
+        print(polygons)
+        plt.plot(*polygons.exterior.xy)
+        plt.axis('square')
+
+        # Set (current) axis to be equal before showing plot
+        plt.gca().axis("equal")
+        plt.axis('square')
+        plt.savefig(f"../Plots/{self.munic}_PlotOfMuni.png")
+
+        plt.show()
+
+

@@ -30,7 +30,7 @@ class Trainer:
         self.weights = weights
         self.loss_fn = nn.CrossEntropyLoss(weight=self.weights)  # Definer med class imbalance weights
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.savepath = "models/"
+        #self.savepath = "models/"
 
     def train(self,lr):
     #Takes data as a pytorch dataloader, the model, loss and optimizer

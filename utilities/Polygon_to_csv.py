@@ -24,17 +24,17 @@ with file:
     write = csv.writer(file)
     write.writerow(['lon', 'lat'])
     write.writerows(listen)
-print(f"Done making csv-file with polygon of {muni}". )
+print(f"Done making csv-file with polygon of {muni}" )
 
 """
-    for geom in new_shape.geoms:
-        plt.plot(*geom.exterior.xy)
+for geom in new_shape.geoms:
+    plt.plot(*geom.exterior.xy)
 
     # Set (current) axis to be equal before showing plot
     #plt.gca().axis("equal")
-    plt.axis('square')
+plt.axis('square')
 
-    plt.show()
+plt.show()
 """
 
 

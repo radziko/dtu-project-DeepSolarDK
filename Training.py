@@ -71,8 +71,6 @@ class Trainer:
          #try:
          self.compute_val_error()
          print(f'Average running loss: {self.running_loss}')
-         print(f'Current Acc.: {self.running_acc}')
-
 
 
     def compute_val_error(self):
@@ -97,16 +95,30 @@ class Trainer:
 
                 # Accuracy
                 preds = torch.round(prob)
-                self.confusion_matrix(preds,y_val)
-
+                self.confusion_matrix(preds,yp_val)
                 print(preds, y_val)
-                accuracy.append(sum(preds[:,0] == yp_val[:,0]) / len(yp_val))
+            self.Metrics()
 
-            self.running_acc.append(sum(accuracy) / (batch + 1))  # compute accuracy.
-            self.running_loss.append(sum(val_loss) / (batch + 1))
+    def Metrics(self):
+        cf_acc = self.confusion_matrices[self.epoch_number]
+        TP = cf_acc[0,0]
+        TN = cf_acc[1,1]
+        FP = cf_acc[0,1]
+        FN = cf_acc[1,0]
+        precision = TP/(TP+FP)
+        recall = TP/(TP+FN)
+        if TP+FP == 0 or TP+FN == 0:
+            F1_score = torch.tensor(0)
+        else:
+            F1_score = 2 * (recall * precision) / (recall + precision)
+
+        Accuracy = (TP+TN)/(TP+TN+FP+FN)
+        print("prec,recall:",precision,recall)
+        print(f"F1-score:{F1_score}")
+        print(f"Accuracy:{Accuracy}")
 
     def run_training(self,epochs):
-        """Kalder trænings loopet i X-antal epochs"""
+        #Kalder trænings loopet i X-antal epochs
         self.data_val = find_val(self.validation, self.batch_size, Shuffle=False)
         for t in range(epochs):
             self.epoch_number = t
@@ -136,7 +148,7 @@ class Trainer:
         confmat = ConfusionMatrix(num_classes = 2, multilabel=False)
         cf = confmat(prediction, ground_truth).to(self.device)
         self.confusion_matrices[self.epoch_number] += cf #Increment confusion matrix
-        print(cf)
+
 
     def one_hot_encode(self,y_val):
         """ One hot encoder binære labels, og returner en tensor med de encodede labels"""
@@ -228,8 +240,8 @@ if __name__ == '__main__':
     epochs = 1
     tileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
-    root = "data/dataset/" #Kun et testset for at se om programmet virker
-    valset = "data/dataset"
+    root = "data/datatest/" #Kun et testset for at se om programmet virker
+    valset = "data/datatest"
 
     #training, validation = find_data(root, batch_size = batch_size, Shuffle = True)
     trainer = Trainer(tileProcessor, rootpath=root, valpath = valset, batch_size=batch_size)
