@@ -13,12 +13,13 @@ import numpy as np
 from itertools import compress
 from shapely.geometry import Point
 from PIL import Image
+import cv2
 
 from src.utils.geojson_handler_utils import GeoJsonHandler
 
 
 folder_dir = "data/tiles"
-save_dir = "data/splittiles"
+save_dir = "data/HER"
 config_file = 'config.yml'
 
 with open(config_file, 'rb') as f:
@@ -30,7 +31,7 @@ geojson_path = conf.get('geojson_path', 'utils/deutschlandGeoJSON/2_bundeslaende
 downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
 processed_path = conf.get('processed_path', 'logs/processing/Processed.csv')
 
-municipality = 'Herlev'
+municipality = 'Gentofte'
 # ------- GeoJsonHandler provides utility functions -------
 
 municipality_handler = GeoJsonHandler(geojson_path, municipality)
@@ -106,6 +107,7 @@ def processTiles(currentTile, NoOfTiles):
 
     # Load image tile
     tile = Image.open(folder_dir + "/" + currentTile)
+    # tile = cv2.imread(folder_dir + "/" + currentTile)
 
     if not tile.mode == 'RGB':
 
@@ -125,7 +127,9 @@ def processTiles(currentTile, NoOfTiles):
     print(f"There are {len(images)} images in this tile \n")
 
     for i, img in enumerate(images):
+
         Image.fromarray(img).save(save_dir + "/" + currentTile + "_" + str(i) + ".png")
+        #cv2.imwrite(save_dir + "/" + currentTile + "_" + str(i) + ".png", img)
 
     return NoOfTiles
 

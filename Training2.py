@@ -1,0 +1,203 @@
+import torch
+from torchvision.models import Inception3
+import random
+from torch import nn
+import os,sys
+import time
+from torch.utils.data import Dataset, DataLoader
+from torchvision import transforms, utils
+from torchvision.datasets import ImageFolder
+import copy
+from torchmetrics import ConfusionMatrix
+import wandb
+
+# SEEDS:
+torch.manual_seed(420)
+random.seed(420)
+
+
+# Initialize our trainer class:
+class Trainer(object):
+
+    def __init__(self, batchsize, epochs, datapath, lr, weight_decay, label_smooth, weights):
+        self.device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+        self.model = self.loadModel()
+        self.batchsize = batchsize
+        self.epochs = epochs
+        self.datapath = datapath
+        self.optimizer = torch.optim.Adam(self.model.parameters(), lr=lr, weight_decay=weight_decay)
+        self.criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=label_smooth).to(self.device)
+        self.dataloaders = self.dataCreator()
+
+    # Specify model architecture
+    def loadModel(self):
+        model = Inception3(num_classes=2, aux_logits=True, transform_input=False)
+        model = model.to(self.device)
+        checkpoint = torch.load('models/inceptionv3_weights.tar', map_location=self.device)
+        model.load_state_dict(checkpoint['model_state_dict'])
+
+        return model
+
+    def dataCreator(self):
+        #Transformations for our train/val data:
+        data_transforms = {
+            'train': transforms.Compose([
+                    transforms.Resize(299),
+                    transforms.ToTensor(),
+                    transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
+                    transforms.RandomHorizontalFlip(p=0.5),
+                    transforms.RandomVerticalFlip(p=0.5),
+                    # Choosing saturation value uniformly in the range 0-1:
+                    transforms.ColorJitter(saturation=(0.1, 1.9))  # brightness=0, contrast=0, saturation=(0,2), hue=0
+            ]),
+            'val': transforms.Compose([
+                    transforms.Resize(299),
+                    transforms.ToTensor(),
+                    transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
+            ]),
+        }
+
+        datasets = {x: ImageFolder(os.path.join(self.datapath, x), data_transforms[x]) for x in ['train', 'val']}
+        dataloaders_dict = {x: DataLoader(datasets[x], batch_size=self.batchsize, shuffle=True) for x in ['train', 'val']}
+
+        return dataloaders_dict
+
+
+def train_model(TrainerClass, model, dataloaders, criterion, optimizer, num_epochs=25, is_inception=False):
+    device = TrainerClass.device
+    since = time.time()
+    cf = ConfusionMatrix(num_classes=2)
+
+    cfs = {}
+
+    val_acc_history = []
+
+    best_model_wts = copy.deepcopy(model.state_dict())
+    best_acc = 0.0
+
+    for epoch in range(num_epochs):
+        print('Epoch {}/{}'.format(epoch, num_epochs - 1))
+        print('-' * 10)
+        cfs[epoch] = {}
+        i = 0
+        # Each epoch has a training and validation phase
+        for phase in ['train', 'val']:
+            if phase == 'train':
+                model.train()  # Set model to training mode
+            else:
+                model.eval()  # Set model to evaluate mode
+            i += 1
+            cfs[epoch][phase] = torch.zeros(2,2).to("cpu")
+
+            running_loss = 0.0
+            running_corrects = 0
+            running_preds = []
+            running_labels = []
+
+            # Iterate over data.
+            for inputs, labels in dataloaders[phase]:
+                inputs = inputs.to(device)
+                labels = labels.to(device)
+                i += 1
+
+                # zero the parameter gradients
+                optimizer.zero_grad()
+
+                # forward
+                # track history if only in train
+                with torch.set_grad_enabled(phase == 'train'):
+                    # Get model outputs and calculate loss
+                    # Special case for inception because in training it has an auxiliary output. In train
+                    #   mode we calculate the loss by summing the final output and the auxiliary output
+                    #   but in testing we only consider the final output.
+                    if is_inception and phase == 'train':
+                        # From https://discuss.pytorch.org/t/how-to-optimize-inception-model-with-auxiliary-classifiers/7958
+                        outputs, aux_outputs = model(inputs)
+                        loss1 = criterion(outputs, labels)
+                        loss2 = criterion(aux_outputs, labels)
+                        loss = loss1 + 0.4 * loss2
+                    else:
+                        outputs = model(inputs)
+                        loss = criterion(outputs, labels)
+
+                    _, preds = torch.max(outputs, 1)
+
+
+                    # backward + optimize only if in training phase
+                    if phase == 'train':
+                        loss.backward()
+                        optimizer.step()
+
+                # statistics
+                running_loss += loss.item() * inputs.size(0)
+                running_corrects += torch.sum(preds == labels.data)
+                cfs[epoch][phase] += cf(labels.to("cpu"), preds.to("cpu"))
+
+                #print for every 15th batch:
+                if i % 15 == 0:
+                    print(cfs[epoch][phase])
+                    print(running_corrects)
+
+            epoch_loss = running_loss / len(dataloaders[phase].dataset)
+            epoch_acc = running_corrects.double() / len(dataloaders[phase].dataset)
+
+            if phase == 'train':
+                wandb.log({"train_epoch_loss": epoch_loss,
+                           "train_epoch_acc": epoch_acc})
+
+            else:
+                wandb.log({"val_epoch_loss": epoch_loss,
+                           "val_epoch_acc": epoch_acc})
+
+            print(cfs[epoch][phase])
+            print('{} Loss: {:.4f} Acc: {:.4f}'.format(phase, epoch_loss, epoch_acc))
+
+            # deep copy the model
+            if phase == 'val' and epoch_acc > best_acc:
+                best_acc = epoch_acc
+                best_model_wts = copy.deepcopy(model.state_dict())
+            if phase == 'val':
+                val_acc_history.append(epoch_acc)
+
+        print()
+
+    time_elapsed = time.time() - since
+    print('Training complete in {:.0f}m {:.0f}s'.format(time_elapsed // 60, time_elapsed % 60))
+    print('Best val Acc: {:4f}'.format(best_acc))
+
+    # load best model weights
+    model.load_state_dict(best_model_wts)
+    return model, val_acc_history, cfs
+
+def save_params(model, path):
+    """ Gemmer parametre fra model til den initialiserede savepath"""
+
+    path = os.path.join(path, 'FinalWeights.tar')
+    torch.save({'model_state_dict': model.state_dict()}, path)
+
+
+if __name__ == '__main__':
+    datapath = 'data/splittiles_labeled/'
+    batch_size = 64
+    epochs = 15
+    lr = 1e-4
+    weight_decay = 0
+    label_smooth = 0
+    ClassWeights = torch.tensor([1, 10], dtype=torch.float)
+
+    run = wandb.init(project="DeepSolarDK", entity="radziteam", config={
+        "learning_rate": lr,
+        "epochs": epochs,
+        "batch_size": batch_size,
+        "weight_decay": weight_decay,
+        "label_smooth": label_smooth,
+        "classweights": ClassWeights
+    })
+
+    OPModel = Trainer(batch_size, epochs, datapath, lr, weight_decay, label_smooth, ClassWeights)
+
+    model_ft, hist, cfs = train_model(OPModel, OPModel.model, OPModel.dataloaders, OPModel.criterion, OPModel.optimizer, epochs, True)
+
+    save_params(model_ft, 'models/')
+
+    run.finish()

@@ -10,13 +10,15 @@ from src.pipeline_components.tile_processor import TileProcessor
 from src.utils.geojson_handler_utils import GeoJsonHandler
 import yaml
 from torchmetrics import ConfusionMatrix
+import wandb
 
+#wandb.init(project="my-test-project", entity="radziteam")
 
 class Trainer:
     """ This class takes a Tileprocessor object,training data. To train the model on the given training data,
     call Trainer.run_training(epochs) to display bar set bar = True"""
 
-    def __init__(self,TileProcessor, rootpath, valpath, batch_size,lr,aux_weight,weight_decay,label_smooth,
+    def __init__(self, TileProcessor, rootpath, valpath, batch_size, lr, aux_weight, weight_decay, label_smooth,
                  optimizer = torch.optim.Adam,weights = torch.tensor([1, 5],dtype=torch.float)):
         #self.data_train, self.data_val = datatrain, dataval #Pytorch dataloader
 
@@ -45,6 +47,8 @@ class Trainer:
 
 
     def train(self):
+
+         #wandb.watch(self.model, self.loss_fn, log="all", log_freq=10)
          self.data_train = find_data(self.rootpath, self.batch_size, Shuffle = False)
          #Takes data as a pytorch dataloader, the model, loss and optimizer
          #self.data_train = DataLoader(self.train_data, batch_size=batch_size, shuffle = Shuffle)
@@ -67,7 +71,9 @@ class Trainer:
                 self.optimizer.zero_grad()
                 self.loss.backward()
                 self.optimizer.step()
-                print(f'Batch: {batch+1}')
+                if batch % 50 == 0:
+                    print(f'Batch: {batch+1}')
+                    #wandb.log({"loss": self.loss})
 
              except:
                 #Senere skriver vi til csv fil
@@ -98,14 +104,16 @@ class Trainer:
                 prob = F.softmax(logit, dim=1)
                 error = self.loss_fn(prob, y_val)
                 val_loss.append(error)  # skal laves til integer
-                print(f'Validation batch:{batch + 1}')
-                print("Negative:","Positive:")
+                #print(f'Validation batch:{batch + 1}')
+                #print("Negative:","Positive:")
 
+                #wandb.log({"val loss": error})
                 # Accuracy
                 preds = torch.round(prob)
                 self.confusion_matrix(preds,yp_val)
-                print(preds, y_val)
+                #print(preds, y_val)
             self.Metrics()
+            print(self.confusion_matrices[self.epoch_number])
 
     def Metrics(self):
         cf_acc = self.confusion_matrices[self.epoch_number]
@@ -115,7 +123,7 @@ class Trainer:
         FN = cf_acc[1,0]
         precision = TP/(TP+FP)
         recall = TP/(TP+FN)
-        if TP+FP == 0 or TP+FN == 0:
+        if TP+FP == 0 or TP+FN == 0 or precision == 0 or recall == 0:
             F1_score = torch.tensor(0)
         else:
             F1_score = 2 * (recall * precision) / (recall + precision)
@@ -146,16 +154,16 @@ class Trainer:
         """ Laver confusion matrix, fra predictions og en ground truth og printer til consol"""
 
         if self.epoch_number not in self.confusion_matrices.keys():
-            self.confusion_matrices[self.epoch_number] = torch.zeros(2,2)
+            self.confusion_matrices[self.epoch_number] = torch.zeros(2,2).to("cpu")
 
         # Round predictions and change type to int
-        prediction,ground_truth = torch.round(prediction).to(torch.int), ground_truth.to(torch.int)
-        prediction,ground_truth = self.decode(prediction).to(torch.int),self.decode(ground_truth).to(torch.int)
+        prediction,ground_truth = torch.round(prediction).to(torch.int).to("cpu"), ground_truth.to(torch.int).to("cpu")
+        prediction,ground_truth = self.decode(prediction).to(torch.int).to("cpu"), self.decode(ground_truth).to(torch.int).to("cpu")
 
         #Create confusion matric object, and call it.
         confmat = ConfusionMatrix(num_classes = 2, multilabel=False)
-        cf = confmat(prediction, ground_truth).to(self.device)
-        self.confusion_matrices[self.epoch_number] += cf #Increment confusion matrix
+        cf = confmat(prediction, ground_truth).to("cpu")
+        self.confusion_matrices[self.epoch_number] += cf.to(torch.int) #Increment confusion matrix
 
 
     def one_hot_encode(self,y_val):
@@ -204,7 +212,6 @@ def find_data(rootpath, batch_size, Shuffle = False):
     return train_data
 
 def find_val(validation, batch_size, Shuffle = False):
-    train_size = 0.8  # Defines the procentage of our train split.
     trans = transforms.Compose([
         transforms.Resize(299),
         transforms.ToTensor(),
@@ -242,17 +249,36 @@ if __name__ == '__main__':
 
     municipality_handler = GeoJsonHandler(geojson_path, municipality)  # HER er ændret
 
-
+    #lr, aux_weight, weight_decay, label_smooth
     #Train model on a dataset from "root" location.
-    batch_size = 10
-    epochs = 1
+    batch_size = 32
+    epochs = 15
+    lr = 1e-4
+    aux_weight = 0.1
+    weight_decay = 0.0001
+    label_smooth = 0.10
+    ClassWeights = torch.tensor([1, 10], dtype=torch.float)
+
+
+    # wandb.config = {
+    #     "learning_rate": lr,
+    #     "epochs": epochs,
+    #     "batch_size": batch_size,
+    #     "aux_weight": aux_weight,
+    #     "weight_decay": weight_decay,
+    #     "label_smooth": label_smooth,
+    #     "classweights": ClassWeights
+    # }
+
+
     tileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
-    root = "data/datatest/" #Kun et testset for at se om programmet virker
-    valset = "data/datatest"
-
+    root = "data/splittiles_labeled/" #Kun et testset for at se om programmet virker
+    valset = "data/valdata"
+    # root = "data/testdata/" #Kun et testset for at se om programmet virker
+    # valset = "data/testdata/"
     #training, validation = find_data(root, batch_size = batch_size, Shuffle = True)
-    trainer = Trainer(tileProcessor, rootpath=root, valpath = valset, batch_size=batch_size)
+    trainer = Trainer(tileProcessor, rootpath=root, valpath = valset, batch_size=batch_size, lr = lr, aux_weight=aux_weight, weight_decay=weight_decay, label_smooth=label_smooth, weights=ClassWeights)
 
     trainer.run_training(epochs)
     #trainer.save_params()

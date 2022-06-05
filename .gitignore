@@ -138,3 +138,5 @@ data/datatest
 data/dataset
 data/testdata
 data/splittiles_labeled
+data/valdata
+wandb/
