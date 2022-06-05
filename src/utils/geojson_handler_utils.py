@@ -82,7 +82,9 @@ class GeoJsonHandler(object):
 
     def plot_muni(self):
         polygons = self.polygon
-        print(polygons)
+        #E,N,W,S = self.GetBounds()
+        #Box = Polygon([(E,N),(E,S),(W,S),(W,N)])
+        #plt.plot(*Box.exterior.xy)
         plt.plot(*polygons.exterior.xy)
         plt.axis('square')
 
