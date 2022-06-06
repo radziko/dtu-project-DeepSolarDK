@@ -26,7 +26,7 @@ class TileProcessor(object):
         #self.input_size = configuration['input_size']
 
         # ------ Specify required input directories ------
-        self.checkpoint_path = "Tyskland/models/DeepSolar_openNRW_classification.tar"
+        self.checkpoint_path = "Tyskland/models/inceptionv3_weights.tar"
 
         #self.tile_dir = configuration['tile_dir']
 
@@ -88,7 +88,7 @@ class TileProcessor2(object):
         #self.input_size = configuration['input_size']
 
         # ------ Specify required input directories ------
-        self.checkpoint_path = "Tyskland/models/DeepSolar_openNRW_classification.tar"
+        self.checkpoint_path = "Tyskland/models/inceptionv3_weights.tar"
 
         #self.tile_dir = configuration['tile_dir']
 

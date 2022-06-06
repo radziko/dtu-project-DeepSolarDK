@@ -285,7 +285,7 @@ if __name__ == '__main__':
 
     #Til at sammenligne weights på herlev og pipeline
     #modelhvor = "models/HerlevWeights.tar"
-    #modelhvor2 = "models/DeepSolar_openNRW_classification.tar"
+    #modelhvor2 = "models/inceptionv3_weights.tar"
     #check = torch.load(modelhvor, map_location=torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu"))
     #check2 = torch.load(modelhvor, map_location=torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu"))
 

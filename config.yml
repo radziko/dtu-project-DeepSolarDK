@@ -51,7 +51,7 @@ geojson_path: municipalities.geojson
 # Path for loading model weights
 
 # Ger weights:
-checkpoint_path: models/DeepSolar_openNRW_classification.tar
+checkpoint_path: models/inceptionv3_weights.tar
 # Herlev weights:
 #checkpoint_path: models/HerlevWeights.tar
 
