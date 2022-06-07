@@ -29,6 +29,7 @@ class Trainer(object):
         self.epochs = epochs
         self.datapath = datapath
         self.optimizer = torch.optim.Adam(self.model.parameters(), lr=lr, weight_decay=weight_decay)
+        #self.optimizer = torch.optim.SGD(self.model.parameters(), lr=lr, momentum=0.9)
         self.criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=label_smooth).to(self.device)
         self.dataloaders = self.dataCreator()
 
@@ -68,17 +69,19 @@ class Trainer(object):
 
 
 def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimizer, num_epochs=25, is_inception=False):
+
     device = TrainerClass.device
     since = time.time()
     cf = ConfusionMatrix(num_classes=2)
     ck = CohenKappa(num_classes = 2)
     cfs = {}
 
-    val_acc_history = []
+    val_f1_history = []
 
     best_model_wts = copy.deepcopy(model.state_dict())
-    best_acc = 0.0
+    best_f1 = 0.0
 
+    wandb.watch(model,criterion, log='all',log_freq=10)
     for epoch in range(num_epochs):
         print('Epoch {}/{}'.format(epoch, num_epochs - 1))
         print('-' * 10)
@@ -147,52 +150,48 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
             running_predicts = torch.cat(running_predicts).numpy()
             running_labels = torch.cat(running_labels).numpy()
             epoch_loss = running_loss / len(dataloaders[phase].dataset)
-            epoch_acc = running_corrects.double() / len(dataloaders[phase].dataset)
+            epoch_f1 = f1_score(running_labels, running_predicts, zero_division=0)
+            #epoch_acc = running_corrects.double() / len(dataloaders[phase].dataset)
 
-            #German statistics:
-            if phase == 'val':
-                cohen = ck(torch.tensor(running_predicts),torch.tensor(running_labels))
-                precission,recall = precision_recall(torch.tensor(running_labels),torch.tensor(running_predicts),num_classes=2)
-
-            f1 = f1_score(running_labels, running_predicts, zero_division=0)
-            fig = px.imshow(cfs[epoch][phase], text_auto=True,
-                            labels=dict(x="Predicted", y="Ground truth", color="Productivity"),
-                            x=['Negative', 'Positive'],
-                            y=['Negative', 'Positive'])
 
             #fig.show()
             if phase == 'train':
                 wandb.log({"train_epoch_loss": epoch_loss,
-                           "train_epoch_acc": epoch_acc})
+                           "train_epoch_f1": epoch_f1})
 
             else:
+                fig = px.imshow(cfs[epoch][phase], text_auto=True,
+                                labels=dict(x="Predicted", y="Ground truth", color="Productivity"),
+                                x=['Negative', 'Positive'],
+                                y=['Negative', 'Positive'])
+                cohen = ck(torch.tensor(running_predicts),torch.tensor(running_labels))
+                precision, recall = precision_recall(torch.tensor(running_labels),torch.tensor(running_predicts),num_classes=2)
                 wandb.log({"val_epoch_loss": epoch_loss,
-                           "val_epoch_acc": epoch_acc,
-                           "F1Score_val": f1,
+                           "F1Score_val": epoch_f1,
                            "conf_mat": wandb.data_types.Plotly(fig),
-                           "CohenKappa":cohen,
-                           "Precission": precission,
-                           "Recall":recall})
+                           "CohenKappa": cohen,
+                           "Precision": precision,
+                           "Recall": recall})
 
             print(cfs[epoch][phase])
-            print('{} Loss: {:.4f} Acc: {:.4f}'.format(phase, epoch_loss, epoch_acc))
+            print('{} Loss: {:.4f} F1: {:.4f}'.format(phase, epoch_loss, epoch_f1))
 
             # deep copy the model
-            if phase == 'val' and epoch_acc > best_acc:
-                best_acc = epoch_acc
+            if phase == 'val' and epoch_f1 > best_f1:
+                best_f1 = epoch_f1
                 best_model_wts = copy.deepcopy(model.state_dict())
             if phase == 'val':
-                val_acc_history.append(epoch_acc)
+                val_f1_history.append(epoch_f1)
 
         print()
 
     time_elapsed = time.time() - since
     print('Training complete in {:.0f}m {:.0f}s'.format(time_elapsed // 60, time_elapsed % 60))
-    print('Best val Acc: {:4f}'.format(best_acc))
+    print('Best val f1: {:4f}'.format(best_f1))
 
     # load best model weights
     model.load_state_dict(best_model_wts)
-    return model, val_acc_history, cfs
+    return model, val_f1_history, cfs
 
 
 def save_params(model, path):
