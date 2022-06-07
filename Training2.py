@@ -150,8 +150,9 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
             epoch_acc = running_corrects.double() / len(dataloaders[phase].dataset)
 
             #German statistics:
-            cohen = ck(running_predicts,running_labels)
-            precission,recall = precision_recall(running_labels,running_predicts,num_classes=2)
+            if phase == 'val':
+                cohen = ck(torch.tensor(running_predicts),torch.tensor(running_labels))
+                precission,recall = precision_recall(torch.tensor(running_labels),torch.tensor(running_predicts),num_classes=2)
 
             f1 = f1_score(running_labels, running_predicts, zero_division=0)
             fig = px.imshow(cfs[epoch][phase], text_auto=True,
