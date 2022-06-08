@@ -13,11 +13,11 @@ from torchmetrics.functional import precision_recall
 import wandb
 from sklearn.metrics import f1_score
 import plotly.express as px
+from torch.optim.lr_scheduler import ExponentialLR
 
 # SEEDS:
 torch.manual_seed(420)
 random.seed(420)
-
 
 # Initialize our trainer class:
 class Trainer(object):
@@ -52,7 +52,7 @@ class Trainer(object):
                 transforms.RandomHorizontalFlip(p=0.5),
                 transforms.RandomVerticalFlip(p=0.5),
                 # Choosing saturation value uniformly in the range 0-1:
-                transforms.ColorJitter(saturation=(0.1, 1.9))  # brightness=0, contrast=0, saturation=(0,2), hue=0
+                #transforms.ColorJitter(saturation=(0.1, 1.9))  # brightness=0, contrast=0, saturation=(0,2), hue=0
             ]),
             'val': transforms.Compose([
                 transforms.Resize(299),
@@ -81,6 +81,7 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
     best_model_wts = copy.deepcopy(model.state_dict())
     best_f1 = 0.0
 
+    scheduler = ExponentialLR(optimizer, gamma=0.9)
     wandb.watch(model,criterion, log='all',log_freq=10)
     for epoch in range(num_epochs):
         print('Epoch {}/{}'.format(epoch, num_epochs - 1))
@@ -154,6 +155,7 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
             #epoch_acc = running_corrects.double() / len(dataloaders[phase].dataset)
 
 
+
             #fig.show()
             if phase == 'train':
                 wandb.log({"train_epoch_loss": epoch_loss,
@@ -185,6 +187,10 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
 
         print()
 
+        #Makes new step for each epoch to update learning rate
+        scheduler.step()
+        print("This is the learning rate:", lr)
+
     time_elapsed = time.time() - since
     print('Training complete in {:.0f}m {:.0f}s'.format(time_elapsed // 60, time_elapsed % 60))
     print('Best val f1: {:4f}'.format(best_f1))
@@ -203,7 +209,7 @@ def save_params(model, path):
 if __name__ == '__main__':
     datapath = 'data/splittiles_labeled/'
     batch_size = 32
-    epochs = 25
+    epochs = 50
     lr = 1e-4
     weight_decay = 0.001
     label_smooth = 0.1
