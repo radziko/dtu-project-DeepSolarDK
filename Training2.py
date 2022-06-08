@@ -68,7 +68,7 @@ class Trainer(object):
         return dataloaders_dict
 
 
-def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimizer, num_epochs=25, is_inception=False):
+def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimizer, lr_decrease, num_epochs=25, is_inception=False):
 
     device = TrainerClass.device
     since = time.time()
@@ -81,7 +81,7 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
     best_model_wts = copy.deepcopy(model.state_dict())
     best_f1 = 0.0
 
-    scheduler = ExponentialLR(optimizer, gamma=0.9)
+    scheduler = ExponentialLR(optimizer, gamma=lr_decrease)
     wandb.watch(model,criterion, log='all',log_freq=10)
     for epoch in range(num_epochs):
         print('Epoch {}/{}'.format(epoch, num_epochs - 1))
@@ -188,8 +188,9 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
         print()
 
         #Makes new step for each epoch to update learning rate
-        scheduler.step()
-        print("This is the learning rate:", lr)
+        if epoch % 5 == 0:
+            scheduler.step()
+            print("LR decreased by 30%")
 
     time_elapsed = time.time() - since
     print('Training complete in {:.0f}m {:.0f}s'.format(time_elapsed // 60, time_elapsed % 60))
@@ -211,6 +212,7 @@ if __name__ == '__main__':
     batch_size = 32
     epochs = 50
     lr = 1e-4
+    lr_decrease = 0.3
     weight_decay = 0.001
     label_smooth = 0.1
     ClassWeights = torch.tensor([1, 5], dtype=torch.float)
@@ -218,6 +220,7 @@ if __name__ == '__main__':
 
     run = wandb.init(project="DeepSolarDK", entity="radziteam", config={
         "learning_rate": lr,
+        "lr_decrease": lr_decrease,
         "epochs": epochs,
         "batch_size": batch_size,
         "weight_decay": weight_decay,
@@ -229,7 +232,7 @@ if __name__ == '__main__':
     OPModel = Trainer(batch_size, epochs, datapath, lr, weight_decay, label_smooth, ClassWeights)
 
     model_ft, hist, cfs = train_model(aux_weight, OPModel, OPModel.model, OPModel.dataloaders, OPModel.criterion,
-                                      OPModel.optimizer, epochs, True)
+                                      OPModel.optimizer, lr_decrease, epochs, True)
 
     save_params(model_ft, 'models/')
 
