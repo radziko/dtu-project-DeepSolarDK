@@ -63,7 +63,7 @@ class GeoJsonHandler(object):
             if byer == self.munic:
                 # Ensure all data is obtained
                 coordi += feature['geometry']['coordinates'][0]
-        # Get Eastm North, West, South
+        # Get East, North, West, South
         E = np.max(coordi, axis=0)[0]
         N = np.max(coordi, axis=0)[1]
         W = np.min(coordi, axis=0)[0]
