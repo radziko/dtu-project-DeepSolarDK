@@ -120,6 +120,19 @@ def test_model(TesterClass, model, dataloaders, criterion, is_inception=False):
 
     time_elapsed = time.time() - since
     print('Testing complete in {:.0f}m {:.0f}s'.format(time_elapsed // 60, time_elapsed % 60))
+    
+
+    # Write to CSV
+    data = []
+    [data.append([pred, label]) for (pred, label) in zip(predictions, labels)]
+
+    file = open('PredTesting.csv', 'w+', newline='')
+    with file:
+        write = csv.writer(file)
+        write.writerow(['Predictions', 'TrueLabels'])
+        write.writerows(data)
+
+
 
     # Return preditions and labels
     return running_predicts, running_labels
@@ -142,14 +155,5 @@ if __name__ == '__main__':
     predictions, labels = test_model(TesterClass= OPModel, model = OPModel.model,
                                     dataloaders = OPModel.dataloaders, criterion= OPModel.criterion, is_inception = True)
 
-    # Write to CSV
-    data = []
-    [data.append([pred, label]) for (pred, label) in zip(predictions, labels)]
-
-    file = open('PredTesting.csv', 'w+', newline='')
-    with file:
-        write = csv.writer(file)
-        write.writerow(['Predictions', 'TrueLabels'])
-        write.writerows(data)
 
     run.finish()
