@@ -11,7 +11,6 @@ import copy
 from torchmetrics import ConfusionMatrix, F1Score, CohenKappa
 import wandb
 from sklearn.metrics import f1_score, precision_score, recall_score
-from torchmetrics.functional import precision_recall
 import plotly.express as px
 from torch.optim.lr_scheduler import ExponentialLR, StepLR
 
@@ -178,16 +177,14 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
                                 y=['Negative', 'Positive'])
                 fig.update_coloraxes(showscale=False)
                 cohen = ck(torch.tensor(running_predicts), torch.tensor(running_labels))
-                precision_bin, recall_bin = precision_score(running_predicts, running_labels), recall_score(running_predicts, running_labels)
-                precision_none, recall_none = precision_recall(torch.tensor(running_labels),torch.tensor(running_predicts),num_classes=2, average=None)
+                precision = precision_score(running_predicts, running_labels)
+                recall = recall_score(running_predicts, running_labels)
                 wandb.log({"val_epoch_loss": epoch_loss,
                            "F1Score_val": epoch_f1,
                            "conf_mat": wandb.data_types.Plotly(fig),
                            "CohenKappa": cohen,
-                           "Precision sklearn": precision_bin,
-                           "Recall sklearn": recall_bin,
-                           "Precision torch": precision_none,
-                           "Recall torch": recall_none})
+                           "Precision": precision,
+                           "Recall": recall})
                 # early stopping
                 if cohen > current_best_kappa[1]:
                     current_best_kappa[0], current_best_kappa[1] = epoch, cohen
@@ -227,14 +224,14 @@ def save_params(model, path, best_epoch_number):
 
 if __name__ == '__main__':
     datapath = 'data/splittiles_labeled/'
-    batch_size = 128
+    batch_size = 32
     epochs = 50
-    lr = 1e-3
+    lr = 1e-4
     lr_decrease = 0.2
-    weight_decay = 0.0001
-    label_smooth = 0.01
+    weight_decay = 0.001
+    label_smooth = 0.075
     ClassWeights = torch.tensor([1, 5], dtype=torch.float)
-    aux_weight = 0.01
+    aux_weight = 0.1
     optimizer = 'adam'
     momentum = 0.5  # only used if optimizer = 'SGD'
 

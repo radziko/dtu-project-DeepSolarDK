@@ -19,11 +19,13 @@ import csv
 torch.manual_seed(420)
 random.seed(420)
 
+
 # Initialize our trainer class:
 class Tester(object):
 
-    def __init__(self, batchsize, datapath, label_smooth, weights):
+    def __init__(self, batchsize, datapath, modelpath, label_smooth, weights):
         self.device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+        self.modelpath = modelpath
         self.model = self.loadModel()
         self.batchsize = batchsize
         self.datapath = datapath
@@ -34,7 +36,7 @@ class Tester(object):
     def loadModel(self):
         model = Inception3(num_classes=2, aux_logits=True, transform_input=False)
         model = model.to(self.device)
-        checkpoint = torch.load('models/inceptionv3_weights.tar', map_location=self.device)
+        checkpoint = torch.load(self.modelpath, map_location=self.device)
         model.load_state_dict(checkpoint['model_state_dict'])
 
         return model
@@ -54,7 +56,7 @@ class Tester(object):
         return dataloaders_dict
 
 
-def test_model(TesterClass, model, dataloaders, criterion, is_inception=False):
+def test_model(TesterClass, model, modelpath, dataloaders, criterion, is_inception=False):
 
     device = TesterClass.device
     since = time.time()
@@ -127,8 +129,8 @@ def test_model(TesterClass, model, dataloaders, criterion, is_inception=False):
     # Write to CSV
     data = []
     [data.append([pred, label]) for (pred, label) in zip(predictions, labels)]
-
-    file = open('PredTesting.csv', 'w+', newline='')
+    stringname = 'PredTesting' + modelpath + '.csv'
+    file = open(stringname, 'w+', newline='')
     with file:
         write = csv.writer(file)
         write.writerow(['Predictions', 'TrueLabels'])
@@ -141,6 +143,7 @@ def test_model(TesterClass, model, dataloaders, criterion, is_inception=False):
 
 if __name__ == '__main__':
     datapath = 'data/gentofte_trainval/'
+    modelpath = 'models/inceptionv3_weights.tar'
     batch_size = 32
     label_smooth = 0.1
     ClassWeights = torch.tensor([1, 5], dtype=torch.float)
@@ -151,9 +154,9 @@ if __name__ == '__main__':
         "classweights": ClassWeights,
     })
 
-    OPModel = Tester(batchsize=batch_size, datapath=datapath, label_smooth=label_smooth, weights=ClassWeights)
+    OPModel = Tester(batchsize=batch_size, datapath=datapath, modelpath=modelpath, label_smooth=label_smooth, weights=ClassWeights)
 
-    predictions, labels = test_model(TesterClass= OPModel, model = OPModel.model,
+    predictions, labels = test_model(TesterClass= OPModel, model = OPModel.model, modelpath = modelpath,
                                     dataloaders = OPModel.dataloaders, criterion= OPModel.criterion, is_inception = True)
 
 
