@@ -107,8 +107,8 @@ def test_model(TesterClass, model, modelpath, dataloaders, criterion, is_incepti
                     x=['Negative', 'Positive'],
                     y=['Negative', 'Positive'])
     cohen = ck(torch.tensor(running_predicts),torch.tensor(running_labels))
-    precision = precision_score(running_labels)
-    recall = recall_score(running_predicts)
+    precision = precision_score(running_predicts, running_labels)
+    recall = recall_score(running_predicts, running_labels)
     wandb.log({"test_loss": loss,
                "F1Score_test": f1,
                "conf_mat": wandb.data_types.Plotly(fig),
