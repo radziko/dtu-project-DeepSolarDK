@@ -7,8 +7,9 @@ import time
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms, utils
 from torchvision.datasets import ImageFolder
-from torchmetrics import ConfusionMatrix, F1Score,CohenKappa
-from torchmetrics.functional import precision_recall
+from torchmetrics import ConfusionMatrix, CohenKappa
+from sklearn.metrics import precision_score
+from sklearn.metrics import recall_score
 import wandb
 from sklearn.metrics import f1_score
 import plotly.express as px
@@ -104,7 +105,8 @@ def test_model(TesterClass, model, dataloaders, criterion, is_inception=False):
                         x=['Negative', 'Positive'],
                         y=['Negative', 'Positive'])
         cohen = ck(torch.tensor(running_predicts),torch.tensor(running_labels))
-        precision, recall = precision_recall(torch.tensor(running_labels),torch.tensor(running_predicts),num_classes=2)
+        precision = precision_score(running_labels)
+        recall = recall_score(running_predicts)
         wandb.log({"test_loss": loss,
                    "F1Score_test": f1,
                    "conf_mat": wandb.data_types.Plotly(fig),
@@ -120,7 +122,7 @@ def test_model(TesterClass, model, dataloaders, criterion, is_inception=False):
 
     time_elapsed = time.time() - since
     print('Testing complete in {:.0f}m {:.0f}s'.format(time_elapsed // 60, time_elapsed % 60))
-    
+
 
     # Write to CSV
     data = []
@@ -139,7 +141,7 @@ def test_model(TesterClass, model, dataloaders, criterion, is_inception=False):
 
 
 if __name__ == '__main__':
-    datapath = 'data/splittiles_labeled/'
+    datapath = 'data/gentofte_trainval/'
     batch_size = 32
     label_smooth = 0.1
     ClassWeights = torch.tensor([1, 5], dtype=torch.float)
