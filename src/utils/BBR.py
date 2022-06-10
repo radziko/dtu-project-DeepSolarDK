@@ -31,7 +31,7 @@ for (a,b) in zip(d['lat'],d['lon']):
 # Write into csv-file
 import csv
 data = solarp_for_muni
-
+#print(data)
 file = open(f'../../x{muni}_data/BBR_{muni}.csv', 'w+', newline ='')
 with file:
     write = csv.writer(file)

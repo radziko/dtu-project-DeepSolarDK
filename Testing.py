@@ -87,35 +87,35 @@ def test_model(TesterClass, model, dataloaders, criterion, is_inception=False):
         running_labels.append(labels.to("cpu"))
 
 
-        # statistics
-        running_loss += loss.item() * inputs.size(0)
-        running_corrects += torch.sum(preds == labels.data)
-        cfs['test'] += cf(labels.to("cpu"), preds.to("cpu"))
+    # statistics
+    running_loss += loss.item() * inputs.size(0)
+    running_corrects += torch.sum(preds == labels.data)
+    cfs['test'] += cf(labels.to("cpu"), preds.to("cpu"))
 
 
-        running_predicts = torch.cat(running_predicts).numpy()
-        running_labels = torch.cat(running_labels).numpy()
-        loss = running_loss / len(dataloaders['test'].dataset)
-        f1 = f1_score(running_labels, running_predicts, zero_division=0)
+    running_predicts = torch.cat(running_predicts).numpy()
+    running_labels = torch.cat(running_labels).numpy()
+    loss = running_loss / len(dataloaders['test'].dataset)
+    f1 = f1_score(running_labels, running_predicts, zero_division=0)
 
 
-        #fig.show()
-        fig = px.imshow(cfs['test'], text_auto=True,
-                        labels=dict(x="Predicted", y="Ground truth", color="Productivity"),
-                        x=['Negative', 'Positive'],
-                        y=['Negative', 'Positive'])
-        cohen = ck(torch.tensor(running_predicts),torch.tensor(running_labels))
-        precision = precision_score(running_labels)
-        recall = recall_score(running_predicts)
-        wandb.log({"test_loss": loss,
-                   "F1Score_test": f1,
-                   "conf_mat": wandb.data_types.Plotly(fig),
-                   "CohenKappa": cohen,
-                   "Precision": precision,
-                   "Recall": recall})
+    #fig.show()
+    fig = px.imshow(cfs['test'], text_auto=True,
+                    labels=dict(x="Predicted", y="Ground truth", color="Productivity"),
+                    x=['Negative', 'Positive'],
+                    y=['Negative', 'Positive'])
+    cohen = ck(torch.tensor(running_predicts),torch.tensor(running_labels))
+    precision = precision_score(running_labels)
+    recall = recall_score(running_predicts)
+    wandb.log({"test_loss": loss,
+               "F1Score_test": f1,
+               "conf_mat": wandb.data_types.Plotly(fig),
+               "CohenKappa": cohen,
+               "Precision": precision,
+               "Recall": recall})
 
-        print(cfs['test'])
-        print('{} Loss: {:.4f} F1: {:.4f}'.format('Test', loss, f1))
+    print(cfs['test'])
+    print('{} Loss: {:.4f} F1: {:.4f}'.format('Test', loss, f1))
 
 
     print()
@@ -133,7 +133,6 @@ def test_model(TesterClass, model, dataloaders, criterion, is_inception=False):
         write = csv.writer(file)
         write.writerow(['Predictions', 'TrueLabels'])
         write.writerows(data)
-
 
 
     # Return preditions and labels
