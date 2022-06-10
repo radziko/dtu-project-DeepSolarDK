@@ -11,6 +11,7 @@ import copy
 from torchmetrics import ConfusionMatrix, F1Score, CohenKappa
 import wandb
 from sklearn.metrics import f1_score, precision_score, recall_score
+from torchmetrics.functional import precision_recall
 import plotly.express as px
 from torch.optim.lr_scheduler import ExponentialLR, StepLR
 
@@ -177,13 +178,16 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
                                 y=['Negative', 'Positive'])
                 fig.update_coloraxes(showscale=False)
                 cohen = ck(torch.tensor(running_predicts), torch.tensor(running_labels))
-                precision, recall = precision_score(running_predicts, running_labels, )
+                precision_bin, recall_bin = precision_score(running_predicts, running_labels), recall_score(running_predicts, running_labels)
+                precision_none, recall_none = precision_recall(torch.tensor(running_labels),torch.tensor(running_predicts),num_classes=2, average=None)
                 wandb.log({"val_epoch_loss": epoch_loss,
                            "F1Score_val": epoch_f1,
                            "conf_mat": wandb.data_types.Plotly(fig),
                            "CohenKappa": cohen,
-                           "Precision": precision,
-                           "Recall": recall})
+                           "Precision sklearn": precision_bin,
+                           "Recall sklearn": recall_bin,
+                           "Precision torch": precision_none,
+                           "Recall torch": recall_none})
                 # early stopping
                 if cohen > current_best_kappa[1]:
                     current_best_kappa[0], current_best_kappa[1] = epoch, cohen
