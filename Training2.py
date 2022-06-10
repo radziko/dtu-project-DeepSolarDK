@@ -8,28 +8,33 @@ from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms, utils
 from torchvision.datasets import ImageFolder
 import copy
-from torchmetrics import ConfusionMatrix, F1Score,CohenKappa
-from torchmetrics.functional import precision_recall
+from torchmetrics import ConfusionMatrix, F1Score, CohenKappa
 import wandb
-from sklearn.metrics import f1_score
+from sklearn.metrics import f1_score, precision_score, recall_score
 import plotly.express as px
-from torch.optim.lr_scheduler import ExponentialLR
+from torch.optim.lr_scheduler import ExponentialLR, StepLR
 
 # SEEDS:
 torch.manual_seed(420)
 random.seed(420)
 
+
 # Initialize our trainer class:
 class Trainer(object):
 
-    def __init__(self, batchsize, epochs, datapath, lr, weight_decay, label_smooth, weights):
+    def __init__(self, optimizer, momentum, batchsize, epochs, datapath, lr, weight_decay, label_smooth, weights):
         self.device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
         self.model = self.loadModel()
         self.batchsize = batchsize
         self.epochs = epochs
         self.datapath = datapath
-        self.optimizer = torch.optim.Adam(self.model.parameters(), lr=lr, weight_decay=weight_decay)
-        #self.optimizer = torch.optim.SGD(self.model.parameters(), lr=lr, momentum=0.9)
+        # Set optimizer
+        if optimizer == 'SGD':
+            self.optimizer = torch.optim.SGD(self.model.parameters(), lr=lr, momentum=momentum,
+                                             weight_decay=weight_decay)
+        else:  # Adam is default
+            self.optimizer = torch.optim.Adam(self.model.parameters(), lr=lr, weight_decay=weight_decay)
+        # self.optimizer = torch.optim.SGD(self.model.parameters(), lr=lr, momentum=0.9)
         self.criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=label_smooth).to(self.device)
         self.dataloaders = self.dataCreator()
 
@@ -48,19 +53,25 @@ class Trainer(object):
             'train': transforms.Compose([
                 transforms.Resize(299),
                 transforms.ToTensor(),
-                transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
+                transforms.Normalize([0.4678, 0.4682, 0.4391], [0.1684, 0.1568, 0.1514]),
                 transforms.RandomHorizontalFlip(p=0.5),
                 transforms.RandomVerticalFlip(p=0.5),
                 # Choosing saturation value uniformly in the range 0-1:
-                #transforms.ColorJitter(saturation=(0.1, 1.9))  # brightness=0, contrast=0, saturation=(0,2), hue=0
+                # transforms.ColorJitter(saturation=(0.1, 1.9))  # brightness=0, contrast=0, saturation=(0,2), hue=0
             ]),
             'val': transforms.Compose([
                 transforms.Resize(299),
                 transforms.ToTensor(),
-                transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
+                transforms.Normalize([0.4686, 0.4694, 0.4422], [0.1706, 0.1591, 0.1535]),
             ]),
         }
 
+        # Prøv med bootstrap
+        # class_sample_count = [4701,290]
+        # weights = 1 / torch.Tensor(class_sample_count)
+        # weights = weights.double()
+        # sampler = torch.utils.data.sampler.WeightedRandomSampler(weights, self.batchsize)
+        # sampler= sampler if x == 'train' else None
         datasets = {x: ImageFolder(os.path.join(self.datapath, x), data_transforms[x]) for x in ['train', 'val']}
         dataloaders_dict = {x: DataLoader(datasets[x], batch_size=self.batchsize, shuffle=True) for x in
                             ['train', 'val']}
@@ -68,21 +79,21 @@ class Trainer(object):
         return dataloaders_dict
 
 
-def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimizer, lr_decrease, num_epochs=25, is_inception=False):
-
+def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimizer, lr_decrease, num_epochs=25,
+                is_inception=False):
     device = TrainerClass.device
     since = time.time()
     cf = ConfusionMatrix(num_classes=2)
-    ck = CohenKappa(num_classes = 2)
+    ck = CohenKappa(num_classes=2)
     cfs = {}
-
+    current_best_kappa = [0, 0]  # epoch idx0 kappa idx1
     val_f1_history = []
 
     best_model_wts = copy.deepcopy(model.state_dict())
     best_f1 = 0.0
 
-    scheduler = ExponentialLR(optimizer, gamma=lr_decrease)
-    wandb.watch(model,criterion, log='all',log_freq=10)
+    scheduler = StepLR(optimizer, step_size=5, gamma=lr_decrease)
+    wandb.watch(model, criterion, log='all', log_freq=10)
     for epoch in range(num_epochs):
         print('Epoch {}/{}'.format(epoch, num_epochs - 1))
         print('-' * 10)
@@ -141,7 +152,7 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
                 # statistics
                 running_loss += loss.item() * inputs.size(0)
                 running_corrects += torch.sum(preds == labels.data)
-                cfs[epoch][phase] += cf(labels.to("cpu"), preds.to("cpu"))
+                cfs[epoch][phase] += cf(preds.to("cpu"), labels.to("cpu"))
 
                 # print for every 15th batch:
                 if i % 15 == 0:
@@ -152,11 +163,9 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
             running_labels = torch.cat(running_labels).numpy()
             epoch_loss = running_loss / len(dataloaders[phase].dataset)
             epoch_f1 = f1_score(running_labels, running_predicts, zero_division=0)
-            #epoch_acc = running_corrects.double() / len(dataloaders[phase].dataset)
+            # epoch_acc = running_corrects.double() / len(dataloaders[phase].dataset)
 
-
-
-            #fig.show()
+            # fig.show()
             if phase == 'train':
                 wandb.log({"train_epoch_loss": epoch_loss,
                            "train_epoch_f1": epoch_f1})
@@ -166,31 +175,35 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
                                 labels=dict(x="Predicted", y="Ground truth", color="Productivity"),
                                 x=['Negative', 'Positive'],
                                 y=['Negative', 'Positive'])
-                cohen = ck(torch.tensor(running_predicts),torch.tensor(running_labels))
-                precision, recall = precision_recall(torch.tensor(running_labels),torch.tensor(running_predicts),num_classes=2)
+                fig.update_coloraxes(showscale=False)
+                cohen = ck(torch.tensor(running_predicts), torch.tensor(running_labels))
+                precision, recall = precision_score(running_predicts, running_labels, )
                 wandb.log({"val_epoch_loss": epoch_loss,
                            "F1Score_val": epoch_f1,
                            "conf_mat": wandb.data_types.Plotly(fig),
                            "CohenKappa": cohen,
                            "Precision": precision,
                            "Recall": recall})
+                # early stopping
+                if cohen > current_best_kappa[1]:
+                    current_best_kappa[0], current_best_kappa[1] = epoch, cohen
 
             print(cfs[epoch][phase])
             print('{} Loss: {:.4f} F1: {:.4f}'.format(phase, epoch_loss, epoch_f1))
 
-            # deep copy the model
+            # deep copy the models
             if phase == 'val' and epoch_f1 > best_f1:
                 best_f1 = epoch_f1
                 best_model_wts = copy.deepcopy(model.state_dict())
+                best_epoch_number = epoch
             if phase == 'val':
                 val_f1_history.append(epoch_f1)
 
         print()
-
-        #Makes new step for each epoch to update learning rate
-        if epoch % 5 == 0:
-            scheduler.step()
-            print("LR decreased by 30%")
+        scheduler.step()
+        # if we havent improved for 10 epochs break the loop
+        if epoch - current_best_kappa[0] > 15:
+            break
 
     time_elapsed = time.time() - since
     print('Training complete in {:.0f}m {:.0f}s'.format(time_elapsed // 60, time_elapsed % 60))
@@ -198,25 +211,28 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
 
     # load best model weights
     model.load_state_dict(best_model_wts)
-    return model, val_f1_history, cfs
+    return model, val_f1_history, cfs, best_epoch_number
 
 
-def save_params(model, path):
+def save_params(model, path, best_epoch_number):
     """ Gemmer parametre fra model til den initialiserede savepath"""
 
-    path = os.path.join(path, 'FinalWeights.tar')
+    path = os.path.join(path, f'FinalWeights_{best_epoch_number}.tar')
     torch.save({'model_state_dict': model.state_dict()}, path)
+
 
 if __name__ == '__main__':
     datapath = 'data/splittiles_labeled/'
-    batch_size = 32
+    batch_size = 128
     epochs = 50
-    lr = 1e-4
-    lr_decrease = 0.3
-    weight_decay = 0.001
-    label_smooth = 0.1
+    lr = 1e-3
+    lr_decrease = 0.2
+    weight_decay = 0.0001
+    label_smooth = 0.01
     ClassWeights = torch.tensor([1, 5], dtype=torch.float)
     aux_weight = 0.01
+    optimizer = 'adam'
+    momentum = 0.5  # only used if optimizer = 'SGD'
 
     run = wandb.init(project="DeepSolarDK", entity="radziteam", config={
         "learning_rate": lr,
@@ -229,11 +245,13 @@ if __name__ == '__main__':
         "aux_weight": aux_weight
     })
 
-    OPModel = Trainer(batch_size, epochs, datapath, lr, weight_decay, label_smooth, ClassWeights)
+    # optimizer,momentum,batchsize, epochs, datapath, lr, weight_decay, label_smooth, weights
+    OPModel = Trainer(optimizer, momentum, batch_size, epochs, datapath, lr, weight_decay, label_smooth, ClassWeights)
 
-    model_ft, hist, cfs = train_model(aux_weight, OPModel, OPModel.model, OPModel.dataloaders, OPModel.criterion,
-                                      OPModel.optimizer, lr_decrease, epochs, True)
+    model_ft, hist, cfs, best_epoch_number = train_model(aux_weight, OPModel, OPModel.model, OPModel.dataloaders,
+                                                         OPModel.criterion,
+                                                         OPModel.optimizer, lr_decrease, epochs, True)
 
-    save_params(model_ft, 'models/')
+    save_params(model_ft, 'models/', best_epoch_number)
 
     run.finish()
