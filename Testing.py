@@ -129,7 +129,7 @@ def test_model(TesterClass, model, modelpath, dataloaders, criterion, is_incepti
     # Write to CSV
     data = []
     [data.append([pred, label]) for (pred, label) in zip(running_predicts, running_labels)]
-    stringname = 'PredTesting' + modelpath + '.csv'
+    stringname = 'PredTesting' + modelpath[7:-4] + '.csv'
     file = open(stringname, 'w+', newline='')
     with file:
         write = csv.writer(file)
