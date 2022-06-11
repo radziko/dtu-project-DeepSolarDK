@@ -51,7 +51,7 @@ class Tester(object):
         }
 
         dataset = {'test': ImageFolder(os.path.join(self.datapath, 'test'), data_transforms['test'])}
-        dataloaders_dict = {'test': DataLoader(dataset['test'], batch_size=self.batchsize, shuffle=True)}
+        dataloaders_dict = {'test': DataLoader(dataset['test'], batch_size=self.batchsize, shuffle=False)} #Det er vigtigt shuffle er False, for at vi kan bruge McNemar
 
         return dataloaders_dict
 
