@@ -14,6 +14,7 @@ import wandb
 from sklearn.metrics import f1_score
 import plotly.express as px
 import csv
+import numpy as np
 
 # SEEDS:
 torch.manual_seed(420)
@@ -111,19 +112,34 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
     recall = recall_score(running_predicts, running_labels)
 
 # Get wrongly classified images!
-    (input, label) = dataset['test'][0]
-    # Inverse transform image
-    inv_normalize = transforms.Compose([
+    # Indices with wrong predictions
+    false_instances = running_predicts != running_labels
+    where_1 = running_labels == 1
+    where_0 = running_labels == 0
+    FN = np.where(np.logical_and(false_instances, where_1))[0]
+    FP = np.where(np.logical_and(false_instances, where_0))[0]
+    # Take two randoms
+    a, b = random.choice(FN), random.choice(FP)
+
+    image_list = {}
+    for i in [a,b]:
+        (input, label) = dataset['test'][i]
+        # Inverse transform image
+        inv_normalize = transforms.Compose([
         transforms.Normalize([-0.5/0.5, -0.5/0.5, -0.5/0.5], [1/0.5, 1/0.5, 1/0.5]),
-    ])
-    image = inv_normalize(input)
-    image = image.numpy().transpose(1, 2, 0)
-    wrong_image = px.imshow(image)
+        ])
+        image = inv_normalize(input)
+        image = image.numpy().transpose(1, 2, 0)
+        image_list[i] = image
+
+    FN_image = px.imshow(image_list[a])
+    FP_image = px.imshow(image_list[b])
 
     wandb.log({"test_loss": loss,
                "F1Score_test": f1,
                "conf_mat": wandb.data_types.Plotly(fig),
-               "False_pred": wandb.data_types.Plotly(wrong_image),
+               "Predicted:0 - Label:1": wandb.data_types.Plotly(FN_image),
+               "Predicted:1 - Label:0": wandb.data_types.Plotly(FP_image),
                "CohenKappa": cohen,
                "Precision": precision,
                "Recall": recall})
@@ -154,7 +170,7 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
 
 
 if __name__ == '__main__':
-    datapath = 'data/datatest/'
+    datapath = 'data/gentofte_trainval/'
     modelpath = 'models/inceptionv3_weights.tar'
     batch_size = 32
     label_smooth = 0.1
