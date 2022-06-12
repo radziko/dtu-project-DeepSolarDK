@@ -30,7 +30,7 @@ class Tester(object):
         self.batchsize = batchsize
         self.datapath = datapath
         self.criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=label_smooth).to(self.device)
-        self.dataloaders = self.dataCreator()
+        self.dataset, self.dataloaders = self.dataCreator()
 
     # Specify model architecture
     def loadModel(self):
@@ -53,10 +53,10 @@ class Tester(object):
         dataset = {'test': ImageFolder(os.path.join(self.datapath, 'test'), data_transforms['test'])}
         dataloaders_dict = {'test': DataLoader(dataset['test'], batch_size=self.batchsize, shuffle=False)}
 
-        return dataloaders_dict
+        return [dataset,dataloaders_dict]
 
 
-def test_model(TesterClass, model, modelpath, dataloaders, criterion, is_inception=False):
+def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, is_inception=False):
 
     device = TesterClass.device
     since = time.time()
@@ -77,13 +77,14 @@ def test_model(TesterClass, model, modelpath, dataloaders, criterion, is_incepti
 
     # Iterate over data.
     for inputs, labels in dataloaders['test']:
-        inputs = inputs.to(device)
-        labels = labels.to(device)
+        with torch.no_grad():
+            inputs = inputs.to(device)
+            labels = labels.to(device)
 
-        outputs = model(inputs)
-        loss = criterion(outputs, labels)
+            outputs = model(inputs)
+            loss = criterion(outputs, labels)
 
-        _, preds = torch.max(outputs, 1)
+            _, preds = torch.max(outputs, 1)
 
         running_predicts.append(preds.to("cpu"))
         running_labels.append(labels.to("cpu"))
@@ -110,7 +111,7 @@ def test_model(TesterClass, model, modelpath, dataloaders, criterion, is_incepti
     recall = recall_score(running_predicts, running_labels)
 
 # Get wrongly classified images!
-    (input, label) = dataloaders['test'][0]
+    (input, label) = dataset['test'][0]
     # Inverse transform image
     inv_normalize = transforms.Compose([
         transforms.Normalize([-0.5/0.5, -0.5/0.5, -0.5/0.5], [1/0.5, 1/0.5, 1/0.5]),
@@ -155,7 +156,7 @@ def test_model(TesterClass, model, modelpath, dataloaders, criterion, is_incepti
 if __name__ == '__main__':
     datapath = 'data/datatest/'
     modelpath = 'models/inceptionv3_weights.tar'
-    batch_size = 2
+    batch_size = 32
     label_smooth = 0.1
     ClassWeights = torch.tensor([1, 5], dtype=torch.float)
 
@@ -167,7 +168,7 @@ if __name__ == '__main__':
 
     OPModel = Tester(batchsize=batch_size, datapath=datapath, modelpath=modelpath, label_smooth=label_smooth, weights=ClassWeights)
 
-    predictions, labels = test_model(TesterClass= OPModel, model = OPModel.model, modelpath = modelpath,
+    predictions, labels = test_model(TesterClass= OPModel, model = OPModel.model, modelpath = modelpath, dataset=OPModel.dataset,
                                     dataloaders = OPModel.dataloaders, criterion= OPModel.criterion, is_inception = True)
 
 
