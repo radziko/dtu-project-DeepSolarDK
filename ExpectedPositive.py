@@ -94,7 +94,7 @@ if __name__ == '__main__':
     phase = 'train'
 
     transform = transforms.Compose([transforms.Resize(299), transforms.ToTensor()])
-    data = ImageFolder('data/splittiles_labeled/val', transform= transform)
+    data = ImageFolder('data/splittiles_labeled/test', transform= transform)
     Dl = DataLoader(data,sampler = sampler if phase == 'train' else None)
 
     mean, std = std_mean(Dl)

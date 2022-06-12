@@ -77,13 +77,14 @@ def test_model(TesterClass, model, modelpath, dataloaders, criterion, is_incepti
 
     # Iterate over data.
     for inputs, labels in dataloaders['test']:
-        inputs = inputs.to(device)
-        labels = labels.to(device)
+        with torch.no_grad():
+            inputs = inputs.to(device)
+            labels = labels.to(device)
 
-        outputs = model(inputs)
-        loss = criterion(outputs, labels)
+            outputs = model(inputs)
+            loss = criterion(outputs, labels)
 
-        _, preds = torch.max(outputs, 1)
+            _, preds = torch.max(outputs, 1)
 
         running_predicts.append(preds.to("cpu"))
         running_labels.append(labels.to("cpu"))
@@ -142,9 +143,9 @@ def test_model(TesterClass, model, modelpath, dataloaders, criterion, is_incepti
 
 
 if __name__ == '__main__':
-    datapath = 'data/gentofte_trainval/'
+    datapath = 'data/splittiles_labeled/'
     modelpath = 'models/inceptionv3_weights.tar'
-    batch_size = 32
+    batch_size = 8
     label_smooth = 0.1
     ClassWeights = torch.tensor([1, 5], dtype=torch.float)
 

@@ -107,7 +107,7 @@ class Trainer:
                 #print(f'Validation batch:{batch + 1}')
                 #print("Negative:","Positive:")
 
-                #wandb.log({"val loss": error})
+                #wandb.log({"test loss": error})
                 # Accuracy
                 preds = torch.round(prob)
                 self.confusion_matrix(preds,yp_val)

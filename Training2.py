@@ -48,7 +48,7 @@ class Trainer(object):
         return model
 
     def dataCreator(self):
-        # Transformations for our train/val data:
+        # Transformations for our train/test data:
         data_transforms = {
             'train': transforms.Compose([
                 transforms.Resize(299),
@@ -59,7 +59,7 @@ class Trainer(object):
                 # Choosing saturation value uniformly in the range 0-1:
                 # transforms.ColorJitter(saturation=(0.1, 1.9))  # brightness=0, contrast=0, saturation=(0,2), hue=0
             ]),
-            'val': transforms.Compose([
+            'test': transforms.Compose([
                 transforms.Resize(299),
                 transforms.ToTensor(),
                 transforms.Normalize([0.4686, 0.4694, 0.4422], [0.1706, 0.1591, 0.1535]),
@@ -72,9 +72,9 @@ class Trainer(object):
         # weights = weights.double()
         # sampler = torch.utils.data.sampler.WeightedRandomSampler(weights, self.batchsize)
         # sampler= sampler if x == 'train' else None
-        datasets = {x: ImageFolder(os.path.join(self.datapath, x), data_transforms[x]) for x in ['train', 'val']}
+        datasets = {x: ImageFolder(os.path.join(self.datapath, x), data_transforms[x]) for x in ['train', 'test']}
         dataloaders_dict = {x: DataLoader(datasets[x], batch_size=self.batchsize, shuffle=True) for x in
-                            ['train', 'val']}
+                            ['train', 'test']}
 
         return dataloaders_dict
 
@@ -100,7 +100,7 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
         cfs[epoch] = {}
         i = 0
         # Each epoch has a training and validation phase
-        for phase in ['train', 'val']:
+        for phase in ['train', 'test']:
             if phase == 'train':
                 model.train()  # Set model to training mode
             else:
@@ -193,11 +193,11 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
             print('{} Loss: {:.4f} F1: {:.4f}'.format(phase, epoch_loss, epoch_f1))
 
             # deep copy the models
-            if phase == 'val' and epoch_f1 > best_f1:
+            if phase == 'test' and epoch_f1 > best_f1:
                 best_f1 = epoch_f1
                 best_model_wts = copy.deepcopy(model.state_dict())
                 best_epoch_number = epoch
-            if phase == 'val':
+            if phase == 'test':
                 val_f1_history.append(epoch_f1)
 
         print()
@@ -208,7 +208,7 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
 
     time_elapsed = time.time() - since
     print('Training complete in {:.0f}m {:.0f}s'.format(time_elapsed // 60, time_elapsed % 60))
-    print('Best val f1: {:4f}'.format(best_f1))
+    print('Best test f1: {:4f}'.format(best_f1))
 
     # load best model weights
     model.load_state_dict(best_model_wts)
