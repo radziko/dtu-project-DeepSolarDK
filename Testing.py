@@ -175,12 +175,12 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
 
     # Write to CSV
     data = []
-    [data.append([prob, pred, label]) for (prob, pred, label) in zip(running_probs, running_predicts, running_labels)]
+    [data.append([nega, posi, pred, label]) for (nega, posi, pred, label) in zip(running_probs[0], running_probs[1], running_predicts, running_labels)]
     stringname = 'PredTesting' + modelpath[7:-4] + '.csv'
     file = open(stringname, 'w+', newline='')
     with file:
         write = csv.writer(file)
-        write.writerow(['Probability', 'Predictions', 'TrueLabels'])
+        write.writerow(['Nega', 'Posi', 'Predictions', 'TrueLabels'])
         write.writerows(data)
 
 
