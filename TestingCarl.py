@@ -119,10 +119,11 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
     FN = np.where(np.logical_and(false_instances, where_1))[0]
     FP = np.where(np.logical_and(false_instances, where_0))[0]
     # Take two randoms
-    a, b = random.choice(FN), random.choice(FP)
-
+    a, b = np.random.choice(FN, size=2, replace = False), np.random.choice(FP, size = 2, replace = False)
+    # Take two with high confidence
+    c, d = np.argsort(running_predicts[np.logical_and(false_instances, where_1)])[-2:], np.argmax(running_predicts[np.logical_and(false_instances, where_0)])[-2:]
     image_list = {}
-    for i in [a,b]:
+    for i in np.append(a,b,c,d):
         (input, label) = dataset['test'][i]
         # Inverse transform image
         inv_normalize = transforms.Compose([
@@ -132,21 +133,32 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
         image = image.numpy().transpose(1, 2, 0)
         image_list[i] = image
 
-    FN_image = px.imshow(image_list[a])
-    FP_image = px.imshow(image_list[b])
+    FN0_image = px.imshow(image_list[a[0]])
+    FP0_image = px.imshow(image_list[b[0]])
+    FN1_image = px.imshow(image_list[a[1]])
+    FP1_image = px.imshow(image_list[b[1]])
+    FN2_image = px.imshow(image_list[c[0]])
+    FP2_image = px.imshow(image_list[d[0]])
+    FN3_image = px.imshow(image_list[c[1]])
+    FP3_image = px.imshow(image_list[d[1]])
 
     wandb.log({"test_loss": loss,
                "F1Score_test": f1,
                "conf_mat": wandb.data_types.Plotly(fig),
-               "Predicted:0 - Label:1": wandb.data_types.Plotly(FN_image),
-               "Predicted:1 - Label:0": wandb.data_types.Plotly(FP_image),
+               "Rand1 - Predicted:0 - Label:1": wandb.data_types.Plotly(FN0_image),
+               "Rand1 - Predicted:1 - Label:0": wandb.data_types.Plotly(FP0_image),
+               "Rand2 - Predicted:0 - Label:1": wandb.data_types.Plotly(FN1_image),
+               "Rand2 - Predicted:1 - Label:0": wandb.data_types.Plotly(FP1_image),
+               "High1 - Predicted:0 - Label:1": wandb.data_types.Plotly(FN2_image),
+               "High1 - Predicted:1 - Label:0": wandb.data_types.Plotly(FP2_image),
+               "High2 - Predicted:0 - Label:1": wandb.data_types.Plotly(FN3_image),
+               "High2 - Predicted:1 - Label:0": wandb.data_types.Plotly(FP3_image),
                "CohenKappa": cohen,
                "Precision": precision,
                "Recall": recall})
 
     print(cfs['test'])
     print('{} Loss: {:.4f} F1: {:.4f}'.format('Test', loss, f1))
-
 
     print()
 
