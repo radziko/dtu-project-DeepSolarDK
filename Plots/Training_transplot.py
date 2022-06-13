@@ -82,7 +82,7 @@ def find_data(rootpath, batch_size, Shuffle = False):
         transforms.RandomVerticalFlip(p=0.5),
         #transforms.RandomRotation([0, 90, 180, 270]),
             # Choosing saturation value uniformly in the range 0-1:
-        transforms.ColorJitter(saturation=(0.2,1.9)) # brightness=0, contrast=0, saturation=(0,2), hue=0
+        transforms.ColorJitter(saturation=(0.8,1.2)) # brightness=0, contrast=0, saturation=(0,2), hue=0
 
     ])
 
@@ -101,7 +101,7 @@ if __name__ == '__main__':
 
     # ------- Read configuration -------
 
-    config_file = 'config.yml'
+    config_file = '../config.yml'
 
     with open(config_file, 'rb') as f:
         conf = yaml.load(f, Loader=yaml.FullLoader)
@@ -110,7 +110,7 @@ if __name__ == '__main__':
 
 
     tile_coords_path = conf.get('tile_coords_path', 'data/coords/TileCoords.pickle')
-    geojson_path = conf.get('geojson_path', "municipalities.geojson")
+    geojson_path = conf.get('geojson_path', "../municipalities.geojson")
                             #'utils/deutschlandGeoJSON/2_bundeslaender/1_sehr_hoch.geo.json')
     downloaded_path = conf.get('downloaded_path', 'logs/processing/DownloadedTiles.csv')
     processed_path = conf.get('processed_path', 'logs/processing/Processed.csv')
@@ -123,7 +123,7 @@ if __name__ == '__main__':
 
 
     #Train model on a dataset from "root" location.
-    batch_size = 10
+    batch_size = 8
     epochs = 1
     TileProcessor = TileProcessor(configuration = conf, polygon=municipality_handler.polygon)
 
