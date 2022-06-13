@@ -8,6 +8,13 @@ import matplotlib.pyplot as plt
 
 running_predicts = np.array([6,2,5,10,1,1])
 running_labels = np.array([0,1,0,1,0,1])
+ost = np.array([9,9,9])
+kalle = np.array([333,333])
+
+#print(np.stack([running_labels,running_predicts,ost,kalle],axis=0))
+print(np.append(np.append(running_predicts, running_labels),np.append(ost,kalle)))
+
+
 
 a = [True, True, False]
 b = [True, False, False]
