@@ -48,21 +48,21 @@ class Trainer(object):
         return model
 
     def dataCreator(self):
-        # Transformations for our train/test data:
+        # Transformations for our train/val data:
         data_transforms = {
             'train': transforms.Compose([
                 transforms.Resize(299),
                 transforms.ToTensor(),
-                transforms.Normalize([0.4678, 0.4682, 0.4391], [0.1684, 0.1568, 0.1514]),
+                transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
                 transforms.RandomHorizontalFlip(p=0.5),
                 transforms.RandomVerticalFlip(p=0.5),
                 # Choosing saturation value uniformly in the range 0-1:
-                # transforms.ColorJitter(saturation=(0.1, 1.9))  # brightness=0, contrast=0, saturation=(0,2), hue=0
+                #transforms.ColorJitter(saturation=(0.1, 1.9))  # brightness=0, contrast=0, saturation=(0,2), hue=0
             ]),
-            'test': transforms.Compose([
+            'val': transforms.Compose([
                 transforms.Resize(299),
                 transforms.ToTensor(),
-                transforms.Normalize([0.4686, 0.4694, 0.4422], [0.1706, 0.1591, 0.1535]),
+                transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
             ]),
         }
 
@@ -72,9 +72,9 @@ class Trainer(object):
         # weights = weights.double()
         # sampler = torch.utils.data.sampler.WeightedRandomSampler(weights, self.batchsize)
         # sampler= sampler if x == 'train' else None
-        datasets = {x: ImageFolder(os.path.join(self.datapath, x), data_transforms[x]) for x in ['train', 'test']}
+        datasets = {x: ImageFolder(os.path.join(self.datapath, x), data_transforms[x]) for x in ['train', 'val']}
         dataloaders_dict = {x: DataLoader(datasets[x], batch_size=self.batchsize, shuffle=True) for x in
-                            ['train', 'test']}
+                            ['train', 'val']}
 
         return dataloaders_dict
 
@@ -100,7 +100,7 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
         cfs[epoch] = {}
         i = 0
         # Each epoch has a training and validation phase
-        for phase in ['train', 'test']:
+        for phase in ['train', 'val']:
             if phase == 'train':
                 model.train()  # Set model to training mode
             else:
@@ -193,11 +193,11 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
             print('{} Loss: {:.4f} F1: {:.4f}'.format(phase, epoch_loss, epoch_f1))
 
             # deep copy the models
-            if phase == 'test' and epoch_f1 > best_f1:
+            if phase == 'val' and epoch_f1 > best_f1:
                 best_f1 = epoch_f1
                 best_model_wts = copy.deepcopy(model.state_dict())
                 best_epoch_number = epoch
-            if phase == 'test':
+            if phase == 'val':
                 val_f1_history.append(epoch_f1)
 
         print()
@@ -208,27 +208,27 @@ def train_model(aux_weight, TrainerClass, model, dataloaders, criterion, optimiz
 
     time_elapsed = time.time() - since
     print('Training complete in {:.0f}m {:.0f}s'.format(time_elapsed // 60, time_elapsed % 60))
-    print('Best test f1: {:4f}'.format(best_f1))
+    print('Best val f1: {:4f}'.format(best_f1))
 
     # load best model weights
-    model.load_state_dict(best_model_wts)
+    # model.load_state_dict(best_model_wts)
     return model, val_f1_history, cfs, best_epoch_number
 
 
-def save_params(model, path, best_epoch_number):
+def save_params(model, path, datapath):
     """ Gemmer parametre fra model til den initialiserede savepath"""
 
-    path = os.path.join(path, f'FinalWeights_{best_epoch_number}.tar')
+    path = os.path.join(path, f'FinalWeights_{datapath}.tar')
     torch.save({'model_state_dict': model.state_dict()}, path)
 
 
 if __name__ == '__main__':
-    datapath = 'data/splittiles_labeled/'
-    batch_size = 32
+    datapath = 'data/GentofteTrainVal'
+    batch_size = 128
     epochs = 50
-    lr = 1e-4
+    lr = 1e-3
     lr_decrease = 0.2
-    weight_decay = 0.001
+    weight_decay = 0.0001
     label_smooth = 0.075
     ClassWeights = torch.tensor([1, 5], dtype=torch.float)
     aux_weight = 0.1
@@ -243,7 +243,8 @@ if __name__ == '__main__':
         "weight_decay": weight_decay,
         "label_smooth": label_smooth,
         "classweights": ClassWeights,
-        "aux_weight": aux_weight
+        "aux_weight": aux_weight,
+        "datapath": datapath
     })
 
     # optimizer,momentum,batchsize, epochs, datapath, lr, weight_decay, label_smooth, weights
@@ -253,6 +254,6 @@ if __name__ == '__main__':
                                                          OPModel.criterion,
                                                          OPModel.optimizer, lr_decrease, epochs, True)
 
-    save_params(model_ft, 'models/', best_epoch_number)
+    save_params(model_ft, 'models/', datapath)
 
     run.finish()
