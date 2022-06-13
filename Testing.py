@@ -15,6 +15,7 @@ from sklearn.metrics import f1_score
 import plotly.express as px
 import csv
 import numpy as np
+import torch.nn.functional as F
 
 # SEEDS:
 torch.manual_seed(420)
@@ -73,6 +74,7 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
 
     running_loss = 0.0
     running_corrects = 0
+    running_probs = []
     running_predicts = []
     running_labels = []
 
@@ -83,10 +85,12 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
             labels = labels.to(device)
 
             outputs = model(inputs)
+            probs = F.softmax(outputs, dim=1)
             loss = criterion(outputs, labels)
 
             _, preds = torch.max(outputs, 1)
 
+        running_probs.append(probs.to("cpu"))
         running_predicts.append(preds.to("cpu"))
         running_labels.append(labels.to("cpu"))
 
@@ -98,6 +102,7 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
 
     running_predicts = torch.cat(running_predicts).numpy()
     running_labels = torch.cat(running_labels).numpy()
+    running_probs = torch.cat(running_probs).numpy()
     loss = running_loss / len(dataloaders['test'].dataset)
     f1 = f1_score(running_labels, running_predicts, zero_division=0)
 
@@ -111,7 +116,8 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
     precision = precision_score(running_predicts, running_labels)
     recall = recall_score(running_predicts, running_labels)
 
-# Get plots of wrongly classified images!
+    # Get plots of wrongly classified images!
+    #
     # Indices with wrong predictions
     false_instances = running_predicts != running_labels
     where_1 = running_labels == 1
@@ -123,7 +129,7 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
     # Take two with high confidence
     c, d = np.argsort(running_predicts[np.logical_and(false_instances, where_1)])[-2:], np.argsort(running_predicts[np.logical_and(false_instances, where_0)])[-2:]
     image_list = {}
-    all_index = np.append(np.append(a, b),np.append(c,d))
+    all_index = np.concatenate([a, b, c, d], axis=0)
     for i in all_index:
         (input, label) = dataset['test'][i]
         # Inverse transform image
@@ -169,12 +175,12 @@ def test_model(TesterClass, model, modelpath, dataset, dataloaders, criterion, i
 
     # Write to CSV
     data = []
-    [data.append([pred, label]) for (pred, label) in zip(running_predicts, running_labels)]
+    [data.append([prob, pred, label]) for (prob, pred, label) in zip(running_probs, running_predicts, running_labels)]
     stringname = 'PredTesting' + modelpath[7:-4] + '.csv'
     file = open(stringname, 'w+', newline='')
     with file:
         write = csv.writer(file)
-        write.writerow(['Predictions', 'TrueLabels'])
+        write.writerow(['Probability', 'Predictions', 'TrueLabels'])
         write.writerows(data)
 
 
