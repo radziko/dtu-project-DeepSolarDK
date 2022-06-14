@@ -6,6 +6,8 @@ from torchvision import transforms
 import scipy.stats as st
 import scipy
 import pandas as pd
+import plotly.express as px
+
 
 def expected_solar_deployment(N,n1,precision,recall):
     """ Function calculating the expected amount of solar panels deployed, based on:
@@ -82,9 +84,16 @@ def run_mcnemar(csv1_path,csv2_path):
     return mcnemar(y_true,C1_pred,C2_pred)
 
 
+def plot_distribution(df1):
+    postive_probs,negative_probs =  df1['Posi'], df1['Nega']
+    p1,p2 = px.histogram(postive_probs), px.histogram(negative_probs)
+
+    return
+
 if __name__ == '__main__':
-    csvpath = 'data/test.csv'
-    thetahat, CI, p = run_mcnemar(csvpath,csvpath)
+    csvpath1 = 'data/results/PredTestingGentofteTrainVal.csv'
+    csvpath2 = 'data/results/tysker_preds.csv'
+    thetahat, CI, p = run_mcnemar(csvpath1,csvpath2)
     print(CI)
     class_sample_count = [4701, 290]
     weights = 1 / torch.Tensor(class_sample_count)
