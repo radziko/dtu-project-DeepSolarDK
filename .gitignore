@@ -127,18 +127,19 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+.idea/
 
-models/
-data/tiles/
-data/splittiles/
+ForwardPass/models/
+ForwardPass/data/tiles/
+ForwardPass/data/splittiles/
 .idea/
 .DS_Store
-data/roots
-data/datatest
-data/dataset
-data/testdata
-data/splittiles_labeled
-data/valdata
-data/nysplit
-data
+ForwardPass/data/roots
+ForwardPass/data/datatest
+ForwardPass/data/dataset
+ForwardPass/data/testdata
+ForwardPass/data/splittiles_labeled
+ForwardPass/data/valdata
+ForwardPass/data/nysplit
+ForwardPass/data
 wandb/
