@@ -7,7 +7,11 @@ import scipy.stats as st
 import scipy
 import pandas as pd
 import plotly.express as px
-
+import plotly.io as pio
+import seaborn as sns
+from matplotlib import pyplot as plt
+import plotly.graph_objects as go
+from torchvision.models import Inception3, inception_v3
 
 def expected_solar_deployment(N,n1,precision,recall):
     """ Function calculating the expected amount of solar panels deployed, based on:
@@ -84,30 +88,94 @@ def run_mcnemar(csv1_path,csv2_path):
     return mcnemar(y_true,C1_pred,C2_pred)
 
 
-def plot_distribution(df1):
-    postive_probs,negative_probs =  df1['Posi'], df1['Nega']
-    p1,p2 = px.histogram(postive_probs), px.histogram(negative_probs)
+def plot_distribution(path1,path2,name):
+    df1 = pd.read_csv(f'CsvFilerTilPlots/{path1}')
+    df2 = pd.read_csv(f'CsvFilerTilPlots/{path2}')
+    postive_probs1, negative_probs1 =  df1['Posi'], df1['Nega']
+    postive_probs2, negative_probs2 = df2['Posi'], df2['Nega']
 
-    return
+    #
+    mask11 = df1['Posi'] > 0.5
+    mask12 = df1['Nega'] > 0.5
+    positive1, negative1 = df1[mask11], df1[mask12]
+
+    mask21 = df2['Posi'] > 0.5
+    mask22 = df2['Nega'] > 0.5
+    positive2, negative2 = df2[mask21], df2[mask22]
+
+    #pos plot
+    fig, ax = plt.subplots()
+    for a in [positive1['Posi'], positive2['Posi']]:
+        sns.distplot(a, ax=ax, kde=False, bins = 15)
+    #ax.set_xlim([0, 100])
+    plt.title('Positive distribution')
+    plt.xlabel('Positive probabillity')
+    fig.legend(labels=['DeepSolarDK','DeepSolarGermany'],loc=10)
+    fig.savefig(f"CsvFilerTilPlots/positive{name}")
+
+    #Neg plot
+    fig, ax = plt.subplots()
+    for a in [negative1['Nega'], negative2['Nega']]:
+        sns.distplot(a, ax=ax, kde=False, bins = 15)
+    # ax.set_xlim([0, 100])
+    plt.title('Negative distribution')
+    plt.xlabel('Negative probabillity')
+    fig.legend(labels=['DeepSolarDK', 'DeepSolarGermany'],loc=10)
+    fig.savefig(f"CsvFilerTilPlots/negative{name}")
+
+    ##figP = px.histogram(positive1, 'Posi', nbins = 35)
+    #figP.up
+    #figP.update_layout(title='Distribution of positive probs', xaxis_title="Probabillity", yaxis_title="Count")
+    #figN = px.histogram(negative,'Nega')
+    #figN.update_layout(title='Distribution of negative probs', xaxis_title="Probabillity", yaxis_title="Count")
+
+
+    #pio.write_image(figP, f"CsvFilerTilPlots/positive{name}.png")
+    #pio.write_image(figN, f"CsvFilerTilPlots/negative{name}.png")
 
 if __name__ == '__main__':
-    csvpath1 = 'data/results/PredTestingGentofteTrainVal.csv'
-    csvpath2 = 'data/results/tysker_preds.csv'
-    thetahat, CI, p = run_mcnemar(csvpath1,csvpath2)
-    print(CI)
-    class_sample_count = [4701, 290]
-    weights = 1 / torch.Tensor(class_sample_count)
-    weights = weights.double()
-    sampler = torch.utils.data.sampler.WeightedRandomSampler(weights, 8)
 
-    phase = 'train'
+    #Syddanmark
+    antal ,afvigelse = expected_solar_deployment(N= 225*35423, n1 = 20021, precision = 0.65, recall = 0.73)
+    print('Syddanmark',antal, afvigelse)
 
-    transform = transforms.Compose([transforms.Resize(299), transforms.ToTensor()])
-    data = ImageFolder('data/splittiles_labeled/test', transform= transform)
-    Dl = DataLoader(data,sampler = sampler if phase == 'train' else None)
+    #Hovedstaden
+    antal, afvigelse = expected_solar_deployment(N=225*7594, n1=15102, precision=0.65, recall=0.73)
+    print('Hovedstaden',antal, afvigelse)
 
-    mean, std = std_mean(Dl)
-    print(mean,std)
+    #Nordjylland
+    antal, afvigelse = expected_solar_deployment(N=225*23007, n1=10192, precision=0.65, recall=0.73)
+    print('Nordjylland',antal, afvigelse)
+
+    #MidtJylland
+    antal, afvigelse = expected_solar_deployment(N=225*37804, n1=17118, precision=0.65, recall=0.73)
+    print('MidtJylland',antal, afvigelse)
+
+    #Sjælland
+    antal, afvigelse = expected_solar_deployment(N=225*21665, n1=11168, precision=0.65, recall=0.73)
+    print('Sjælland',antal, afvigelse)
+
+    #model = inception_v3(pretrained=True, aux_logits=True, transform_input=False)
+    #plot_distribution('PredTestingFinalWeights_GermanConfig.csv','PredTestinginceptionv3_weights.csv','TyskeVægt')
+
+    #csvpath1 = 'CsvMcNemar/PredTestingGentofteTrainVal.csv'
+    #csvpath2 = 'CsvMcNemar/PredTestingGentofte128.csv'
+    #csvpath2 = 'CsvMcNemar/PredTestingFinalWeights_GermanConfig.csv'
+    #thetahat, CI, p = run_mcnemar(csvpath1,csvpath2)
+    #print(CI)
+   # class_sample_count = [4701, 290]
+    #weights = 1 / torch.Tensor(class_sample_count)
+    #weights = weights.double()
+    #sampler = torch.utils.data.sampler.WeightedRandomSampler(weights, 8)
+
+    #phase = 'train'
+
+   # transform = transforms.Compose([transforms.Resize(299), transforms.ToTensor()])
+   # data = ImageFolder('data/splittiles_labeled/test', transform= transform)
+   # Dl = DataLoader(data,sampler = sampler if phase == 'train' else None)
+
+   # mean, std = std_mean(Dl)
+   # print(mean,std)
 
     #Train herlev
     #tensor([0.4678, 0.4682, 0.4391]) tensor([0.1684, 0.1568, 0.1514])
