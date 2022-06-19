@@ -1,5 +1,5 @@
 import torch
-from torchvision.models import Inception3
+from torchvision.models import Inception3, inception_v3
 import random
 from torch import nn
 import os, sys
@@ -40,11 +40,12 @@ class Trainer(object):
 
     # Specify model architecture
     def loadModel(self):
-        model = Inception3(num_classes=2, aux_logits=True, transform_input=False)
+        #model = Inception3(num_classes=2, aux_logits=True, transform_input=False,)
+        model = inception_v3(pretrained=True, aux_logits=True, transform_input=False)
+        model.fc = nn.Linear(2048, 2)
         model = model.to(self.device)
-        checkpoint = torch.load('models/inceptionv3_weights.tar', map_location=self.device)
-        model.load_state_dict(checkpoint['model_state_dict'])
-
+        #checkpoint = torch.load('models/inceptionv3_weights.tar', map_location=self.device)
+        #model.load_state_dict(checkpoint['model_state_dict'])
         return model
 
     def dataCreator(self):

@@ -143,3 +143,7 @@ ForwardPass/data/valdata
 ForwardPass/data/nysplit
 ForwardPass/data
 wandb/
+data/
+CsvFilerTilPlots/
+CsvMcNemar/
+models/
