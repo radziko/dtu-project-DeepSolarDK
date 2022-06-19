@@ -24,7 +24,7 @@ def main():
 
     use_region = True
     municipality = 'Gentofte'
-    region = 'DK-85'
+    region = 'DK-84'
 
     if use_region:
         municipality = region
@@ -33,7 +33,7 @@ def main():
     with open(config_file, 'rb') as f:
 
         conf = yaml.load(f, Loader=yaml.FullLoader)
-    run_tile_creator = True
+    run_tile_creator = False
     run_tile_downloader = False
     run_tile_processor = False
     run_tile_updater = False

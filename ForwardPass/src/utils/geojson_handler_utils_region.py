@@ -94,13 +94,14 @@ class GeoJsonHandlerRegion(object):
 
 
         # Set (current) axis to be equal before showing plot
+        plt.title('Nordjylland')
         plt.savefig(f"{self.region}_PlotOfMuni.png")
         plt.show()
 
 
-# region = GeoJsonHandlerRegion('C:/Users/juliu/OneDrive/DTU/Fagprojekt/DeepSolarDK/municipalities.geojson', "DK-85")
+region = GeoJsonHandlerRegion('C:/Users/juliu/OneDrive/DTU/Fagprojekt/DeepSolarDK/ForwardPass/municipalities.geojson', "DK-81")
 #
-# region.plot_muni()
+region.plot_muni()
 # print(region.GetBounds())
 
 # "DK-81" Nordjylland
