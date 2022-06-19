@@ -106,7 +106,7 @@ def plot_distribution(path1,path2,name):
     #pos plot
     fig, ax = plt.subplots()
     for a in [positive1['Posi'], positive2['Posi']]:
-        sns.distplot(a, ax=ax, kde=False, bins = 15)
+        sns.distplot(a, ax=ax, kde=False, bins = 25)
     #ax.set_xlim([0, 100])
     plt.title('Positive distribution')
     plt.xlabel('Positive probabillity')
@@ -116,7 +116,7 @@ def plot_distribution(path1,path2,name):
     #Neg plot
     fig, ax = plt.subplots()
     for a in [negative1['Nega'], negative2['Nega']]:
-        sns.distplot(a, ax=ax, kde=False, bins = 15)
+        sns.distplot(a, ax=ax, kde=False, bins = 25)
     # ax.set_xlim([0, 100])
     plt.title('Negative distribution')
     plt.xlabel('Negative probabillity')
@@ -136,25 +136,27 @@ def plot_distribution(path1,path2,name):
 if __name__ == '__main__':
 
     #Syddanmark
-    antal ,afvigelse = expected_solar_deployment(N= 225*35423, n1 = 20021, precision = 0.65, recall = 0.73)
-    print('Syddanmark',antal, afvigelse)
+#    antal ,afvigelse = expected_solar_deployment(N= 225*35423, n1 = 20021, precision = 0.65, recall = 0.73)
+ #   print('Syddanmark',antal, afvigelse)
 
-    #Hovedstaden
-    antal, afvigelse = expected_solar_deployment(N=225*7594, n1=15102, precision=0.65, recall=0.73)
-    print('Hovedstaden',antal, afvigelse)
+#    #Hovedstaden
+  #  antal, afvigelse = expected_solar_deployment(N=225*7594, n1=15102, precision=0.65, recall=0.73)
+ #   print('Hovedstaden',antal, afvigelse)
 
     #Nordjylland
-    antal, afvigelse = expected_solar_deployment(N=225*23007, n1=10192, precision=0.65, recall=0.73)
-    print('Nordjylland',antal, afvigelse)
+   # antal, afvigelse = expected_solar_deployment(N=225*23007, n1=10192, precision=0.65, recall=0.73)
+    #print('Nordjylland',antal, afvigelse)
 
     #MidtJylland
-    antal, afvigelse = expected_solar_deployment(N=225*37804, n1=17118, precision=0.65, recall=0.73)
-    print('MidtJylland',antal, afvigelse)
+    #antal, afvigelse = expected_solar_deployment(N=225*37804, n1=17118, precision=0.65, recall=0.73)
+    #print('MidtJylland',antal, afvigelse)
 
     #Sjælland
-    antal, afvigelse = expected_solar_deployment(N=225*21665, n1=11168, precision=0.65, recall=0.73)
-    print('Sjælland',antal, afvigelse)
-
+    #antal, afvigelse = expected_solar_deployment(N=225*21665, n1=11168, precision=0.65, recall=0.73)
+    #print('Sjælland',antal, afvigelse)
+    total = 21665 + 37804 +23007 +7594 +35423
+    antal, afvigelse = expected_solar_deployment(N=225 * total, n1=73599, precision=0.65, recall=0.73)
+    print('Total:', antal, afvigelse)
     #model = inception_v3(pretrained=True, aux_logits=True, transform_input=False)
     #plot_distribution('PredTestingFinalWeights_GermanConfig.csv','PredTestinginceptionv3_weights.csv','TyskeVægt')
 
